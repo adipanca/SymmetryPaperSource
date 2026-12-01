@@ -1,0 +1,38 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "Source code of: Role-Symmetric EAP-EDHOC with Hybrid Post-Quantum Cryptography for 5G Secondary Authentication and Application-Server Access"
+type: software
+license: GPL-3.0
+repository-code: "https://github.com/adipanca/SymmetryPaperSource"
+authors:
+  - family-names: Iskandar
+    given-names: Adi Panca Saputra
+  - family-names: Shin
+    given-names: SeongHan
+  - family-names: Ko
+    given-names: Yongho
+  - family-names: Pawana
+    given-names: I Wayan Adi Juliawan
+  - family-names: Kwon
+    given-names: Hoseok
+  - family-names: You
+    given-names: Ilsun
+preferred-citation:
+  type: article
+  title: "Role-Symmetric EAP-EDHOC with Hybrid Post-Quantum Cryptography for 5G Secondary Authentication and Application-Server Access"
+  authors:
+    - family-names: Iskandar
+      given-names: Adi Panca Saputra
+    - family-names: Shin
+      given-names: SeongHan
+    - family-names: Ko
+      given-names: Yongho
+    - family-names: Pawana
+      given-names: I Wayan Adi Juliawan
+    - family-names: Kwon
+      given-names: Hoseok
+    - family-names: You
+      given-names: Ilsun
+  journal: "Symmetry"
+  year: 2026
+  status: submitted

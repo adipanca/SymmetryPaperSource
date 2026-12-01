@@ -1,0 +1,25 @@
+method,profile,message,size_bytes,eap_message_attrs,eap_fragments,ip_datagram_bytes,ip_fragments,exceeds_mtu
+0,SIG/SIG Ed25519,message_1,38,1,1,66,1,no
+0,SIG/SIG Ed25519,message_2,103,1,1,131,1,no
+0,SIG/SIG Ed25519,message_3,77,1,1,105,1,no
+1,SIG-Ed25519 / MAC-X25519,message_1,38,1,1,66,1,no
+1,SIG-Ed25519 / MAC-X25519,message_2,46,1,1,74,1,no
+1,SIG-Ed25519 / MAC-X25519,message_3,77,1,1,105,1,no
+2,MAC-X25519 / SIG-Ed25519,message_1,38,1,1,66,1,no
+2,MAC-X25519 / SIG-Ed25519,message_2,103,1,1,131,1,no
+2,MAC-X25519 / SIG-Ed25519,message_3,20,1,1,48,1,no
+3,MAC/MAC static-DH X25519,message_1,38,1,1,66,1,no
+3,MAC/MAC static-DH X25519,message_2,46,1,1,74,1,no
+3,MAC/MAC static-DH X25519,message_3,20,1,1,48,1,no
+4,SIGMA XWING+ML-DSA-44 (X25519+ML-KEM-768),message_1,2390,10,3,2418,2,yes
+4,SIGMA XWING+ML-DSA-44 (X25519+ML-KEM-768),message_2,6097,25,7,6125,5,yes
+4,SIGMA XWING+ML-DSA-44 (X25519+ML-KEM-768),message_3,3756,15,4,3784,3,yes
+4,SIGMA XWING+ML-DSA-44 (X25519+ML-KEM-768),message_4,16,1,1,44,1,no
+6,"EAP-TLS Hybrid PQC (X25519MLKEM768 hybrid KEM, ML-DSA-44 cert)",message_1,1589,7,2,1617,2,yes
+6,"EAP-TLS Hybrid PQC (X25519MLKEM768 hybrid KEM, ML-DSA-44 cert)",message_2,12600,50,13,12628,9,yes
+6,"EAP-TLS Hybrid PQC (X25519MLKEM768 hybrid KEM, ML-DSA-44 cert)",message_3,10983,44,11,11011,8,yes
+6,"EAP-TLS Hybrid PQC (X25519MLKEM768 hybrid KEM, ML-DSA-44 cert)",message_4,23,1,1,51,1,no
+5,"EAP-TLS Classic (X25519 ECDHE + Ed25519, mutual)",message_1,289,2,1,317,1,no
+5,"EAP-TLS Classic (X25519 ECDHE + Ed25519, mutual)",message_2,1148,5,2,1176,1,no
+5,"EAP-TLS Classic (X25519 ECDHE + Ed25519, mutual)",message_3,990,4,1,1018,1,no
+5,"EAP-TLS Classic (X25519 ECDHE + Ed25519, mutual)",message_4,51,1,1,79,1,no

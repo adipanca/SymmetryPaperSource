@@ -1,0 +1,283 @@
+Proverif 2.05. Cryptographic protocol verifier, by Bruno Blanchet, Vincent Cheval, and Marc Sylvestre
+One ProVerif process per query, memory limit 10G, timeout 3600s
+==================================================================
+edhoc_m4v5_classical.pv
+  query     time  peakmem  result
+  q1       0.89s    200MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.81s    205MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.71s    181MB  not event(UE_send_M1(W0,m)) is false.
+  q4       1.87s    535MB  inj-event(UE_recv_M2(W0,x,t,a,b)) ==> inj-event(DN_send_M2(W0,x,t,a,b)) is true.
+  q5       2.58s    650MB  inj-event(DN_recv_M3(W0,x,t,a,b)) ==> inj-event(UE_send_M3(W0,x,t,a,b)) is true.
+  q6       4.65s   1108MB  inj-event(UE_recv_M4(W0,x,t,a,b)) ==> inj-event(DN_send_M4(W0,x,t,a,b)) is true.
+  q7       0.69s    180MB  not attacker_p1(ID_CREDI[]) is true.
+  q8       0.76s    180MB  not attacker_p1(ID_CREDR[]) is true.
+  q9       0.86s    180MB  not attacker_p1(app_data_UE[]) is true.
+  q10      0.91s    180MB  not attacker_p1(app_data_DN[]) is true.
+  q11      0.89s    180MB  not attacker_p1(MSK_test[]) is true.
+  q12      1.24s    180MB  not attacker_p1(EMSK_test[]) is true.
+  q13      0.80s    178MB  event(DN_acc_M1(W0,kid,ct)) ==> event(UE_send_M1hdr(W0,kid,ct)) is true.
+  q14      0.89s    181MB  event(DN_acc_inner(W0,h,p)) ==> h = p is true.
+==================================================================
+edhoc_m4v5_quantum.pv
+  query     time  peakmem  result
+  q1       0.88s    194MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.88s    201MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.77s    180MB  not event(UE_send_M1(W0,m)) is false.
+  q4       2.30s    526MB  inj-event(UE_recv_M2(W0,x,t,a,b)) ==> inj-event(DN_send_M2(W0,x,t,a,b)) is true.
+  q5       2.70s    650MB  inj-event(DN_recv_M3(W0,x,t,a,b)) ==> inj-event(UE_send_M3(W0,x,t,a,b)) is true.
+  q6       4.56s   1089MB  inj-event(UE_recv_M4(W0,x,t,a,b)) ==> inj-event(DN_send_M4(W0,x,t,a,b)) is true.
+  q7       0.82s    182MB  not attacker_p1(ID_CREDI[]) is true.
+  q8       1.29s    182MB  not attacker_p1(ID_CREDR[]) is true.
+  q9       0.75s    182MB  not attacker_p1(app_data_UE[]) is true.
+  q10      0.86s    182MB  not attacker_p1(app_data_DN[]) is true.
+  q11      0.86s    182MB  not attacker_p1(MSK_test[]) is true.
+  q12      0.71s    182MB  not attacker_p1(EMSK_test[]) is true.
+  q13      0.78s    178MB  event(DN_acc_M1(W0,kid,ct_2)) ==> event(UE_send_M1hdr(W0,kid,ct_2)) is true.
+  q14      0.79s    180MB  event(DN_acc_inner(W0,h,p_2)) ==> h = p_2 is true.
+==================================================================
+edhoc_m4v5_kci.pv
+  query     time  peakmem  result
+  q1       3.59s    381MB  inj-event(UE_recv_M2(W1,x,t,a,b)) ==> inj-event(DN_send_M2(W1,x,t,a,b)) is true.
+  q2       5.19s    627MB  inj-event(UE_recv_M4(W1,x,t,a,b)) ==> inj-event(DN_send_M4(W1,x,t,a,b)) is true.
+  q3       4.14s    391MB  inj-event(DN_recv_M3(W2,x,t,a,b)) ==> inj-event(UE_send_M3(W2,x,t,a,b)) is true.
+==================================================================
+edhoc_m4v5_pcs.pv
+  query     time  peakmem  result
+  q1       0.41s    101MB  not event(UE_finish(W2,a,b)) is false.
+  q2       0.54s    116MB  inj-event(UE_recv_M2(W2,x,t,a,b)) ==> inj-event(DN_send_M2(W2,x,t,a,b)) is true.
+  q3       0.58s    134MB  inj-event(DN_recv_M3(W2,x,t,a,b)) ==> inj-event(UE_send_M3(W2,x,t,a,b)) is true.
+  q4       0.83s    207MB  inj-event(UE_recv_M4(W2,x,t,a,b)) ==> inj-event(DN_send_M4(W2,x,t,a,b)) is true.
+  q5       0.27s     73MB  not attacker(MSK_test2[]) is true.
+  q6       0.27s     73MB  not attacker(EMSK_test2[]) is true.
+==================================================================
+edhoc_m4v5_fs_noerase.pv
+  query     time  peakmem  result
+  q1       0.56s     70MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.59s     79MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.71s     64MB  not event(UE_send_M1(W0,m)) is false.
+  q4       0.49s     68MB  not attacker_p1(ID_CREDI[]) is false.
+  q5       0.49s     68MB  not attacker_p1(ID_CREDR[]) is false.
+  q6       0.60s     77MB  not attacker_p1(app_data_UE[]) is false.
+  q7       0.55s     73MB  not attacker_p1(app_data_DN[]) is false.
+  q8       0.53s     76MB  not attacker_p1(MSK_test[]) is false.
+  q9       0.96s     72MB  not attacker_p1(EMSK_test[]) is false.
+  q10      0.47s     64MB  event(DN_acc_M1(W0,kid,ct)) ==> event(UE_send_M1hdr(W0,kid,ct)) is true.
+  q11      0.50s     63MB  event(DN_acc_inner(W0,h,p)) ==> h = p is true.
+==================================================================
+edhoc_m4v5_recovery.pv
+  query     time  peakmem  result
+  q1       1.91s    302MB  not event(UE_finish(W0,a,b)) is false.
+  q2       1.70s    308MB  not event(DN_finish(W0,a,b)) is false.
+  q3       1.99s    297MB  not event(UE_send_M1(W0,m)) is false.
+  q4       2.20s    284MB  not attacker_p1(ID_CREDI[]) is true.
+  q5       1.88s    286MB  not attacker_p1(app_data_DN[]) is true.
+  q6       2.34s    284MB  not attacker_p1(MSK_test[]) is true.
+  q7       2.96s    286MB  not attacker_p1(EMSK_test[]) is true.
+  q8       3.24s    333MB  event(DN_acc_M1(W0,kid,ct)) ==> event(UE_send_M1hdr(W0,kid,ct)) is true.
+  q9       2.06s    283MB  event(DN_acc_inner(W0,h,p)) ==> h = p is true.
+==================================================================
+edhoc_m4v5_nextkey.pv
+  query     time  peakmem  result
+  q1       0.10s     19MB  not attacker(s_NpkA[]) is true.
+  q2       0.08s     19MB  not attacker(s_NpkB[]) is true.
+==================================================================
+edhoc_m4v5_noid_classical.pv
+  query     time  peakmem  result
+  q1       0.98s    205MB  event(DN_acc_M1(W0,kid,ct)) ==> event(UE_send_M1hdr(W0,kid,ct)) is false.
+==================================================================
+edhoc_m4v5_t7_classical.pv
+  query     time  peakmem  result
+  q1       1.39s    190MB  event(DN_acc_inner(W0,h,p)) ==> h = p is true.
+==================================================================
+edhoc_m0_classical.pv
+  query     time  peakmem  result
+  q1       0.25s     36MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.21s     37MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.24s     34MB  not event(UE_send_M1(W0,m)) is false.
+  q4       0.56s     61MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is true.
+  q5       0.64s     75MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is true.
+  q6       0.20s     34MB  not attacker_p1(ID_CREDI[]) is true.
+  q7       0.28s     34MB  not attacker_p1(app_data_UE[]) is true.
+  q8       0.27s     34MB  not attacker_p1(app_data_DN[]) is true.
+  q9       0.24s     34MB  not attacker_p1(MSK_test[]) is true.
+  q10      0.23s     34MB  not attacker_p1(EMSK_test[]) is true.
+==================================================================
+edhoc_m0_quantum.pv
+  query     time  peakmem  result
+  q1       0.37s     37MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.40s     38MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.35s     36MB  not event(UE_send_M1(W0,m)) is false.
+  q4       4.06s     63MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is false.
+  q5      58.59s    101MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is false.
+  q6       0.33s     36MB  not attacker_p1(ID_CREDI[]) is false.
+  q7       0.35s     36MB  not attacker_p1(app_data_UE[]) is false.
+  q8       0.37s     36MB  not attacker_p1(app_data_DN[]) is false.
+  q9       0.33s     36MB  not attacker_p1(MSK_test[]) is false.
+  q10      0.39s     36MB  not attacker_p1(EMSK_test[]) is false.
+==================================================================
+edhoc_m0_kci.pv
+  query     time  peakmem  result
+  q1       0.54s     48MB  inj-event(UE_recv_M2(W1,x_2,t)) ==> inj-event(DN_send_M2(W1,x_2,t)) is true.
+  q2       0.57s     60MB  inj-event(DN_recv_M3(W2,x_2,t)) ==> inj-event(UE_send_M3(W2,x_2,t)) is true.
+==================================================================
+edhoc_m1_classical.pv
+  query     time  peakmem  result
+  q1       0.41s     49MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.39s     50MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.39s     45MB  not event(UE_send_M1(W0,m)) is false.
+  q4       1.17s     89MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is true.
+  q5       1.04s    110MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is true.
+  q6       0.47s     45MB  not attacker_p1(ID_CREDI[]) is true.
+  q7       0.44s     45MB  not attacker_p1(app_data_UE[]) is true.
+  q8       0.49s     45MB  not attacker_p1(app_data_DN[]) is true.
+  q9       0.48s     45MB  not attacker_p1(MSK_test[]) is true.
+  q10      0.36s     45MB  not attacker_p1(EMSK_test[]) is true.
+==================================================================
+edhoc_m1_quantum.pv
+  query     time  peakmem  result
+  q1       4.32s     70MB  not event(UE_finish(W0,a,b)) is false.
+  q2       4.24s     70MB  not event(DN_finish(W0,a,b)) is false.
+  q3       4.24s     68MB  not event(UE_send_M1(W0,m)) is false.
+  q4      11.52s    156MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is false.
+  q5     249.72s    659MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is false.
+  q6       4.20s     68MB  not attacker_p1(ID_CREDI[]) is false.
+  q7       4.38s     68MB  not attacker_p1(app_data_UE[]) is false.
+  q8       4.49s     68MB  not attacker_p1(app_data_DN[]) is false.
+  q9       4.54s     68MB  not attacker_p1(MSK_test[]) is false.
+  q10      4.28s     68MB  not attacker_p1(EMSK_test[]) is false.
+==================================================================
+edhoc_m1_kci.pv
+  query     time  peakmem  result
+  q1       0.82s     65MB  inj-event(UE_recv_M2(W1,x_2,t)) ==> inj-event(DN_send_M2(W1,x_2,t)) is true.
+  q2       1.74s    129MB  inj-event(DN_recv_M3(W2,x_2,t)) ==> inj-event(UE_send_M3(W2,x_2,t)) is true.
+==================================================================
+edhoc_m2_classical.pv
+  query     time  peakmem  result
+  q1       0.60s     54MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.59s     57MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.47s     51MB  not event(UE_send_M1(W0,m)) is false.
+  q4       2.72s    138MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is true.
+  q5       2.64s    174MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is true.
+  q6       0.64s     51MB  not attacker_p1(ID_CREDI[]) is true.
+  q7       0.62s     51MB  not attacker_p1(app_data_UE[]) is true.
+  q8       0.67s     51MB  not attacker_p1(app_data_DN[]) is true.
+  q9       0.76s     51MB  not attacker_p1(MSK_test[]) is true.
+  q10      0.72s     51MB  not attacker_p1(EMSK_test[]) is true.
+==================================================================
+edhoc_m2_quantum.pv
+  query     time  peakmem  result
+  q1       0.68s     52MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.71s     55MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.83s     52MB  not event(UE_send_M1(W0,m)) is false.
+  q4       9.88s    123MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is false.
+  q5     114.73s    249MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is false.
+  q6       0.69s     51MB  not attacker_p1(ID_CREDI[]) is false.
+  q7       0.65s     52MB  not attacker_p1(app_data_UE[]) is false.
+  q8       0.67s     52MB  not attacker_p1(app_data_DN[]) is false.
+  q9       0.60s     51MB  not attacker_p1(MSK_test[]) is false.
+  q10      0.63s     52MB  not attacker_p1(EMSK_test[]) is false.
+==================================================================
+edhoc_m2_kci.pv
+  query     time  peakmem  result
+  q1       1.07s     77MB  inj-event(UE_recv_M2(W1,x_2,t)) ==> inj-event(DN_send_M2(W1,x_2,t)) is true.
+  q2       1.10s     96MB  inj-event(DN_recv_M3(W2,x_2,t)) ==> inj-event(UE_send_M3(W2,x_2,t)) is true.
+==================================================================
+edhoc_m3_classical.pv
+  query     time  peakmem  result
+  q1       1.16s     77MB  not event(UE_finish(W0,a,b)) is false.
+  q2       1.03s     79MB  not event(DN_finish(W0,a,b)) is false.
+  q3       1.03s     71MB  not event(UE_send_M1(W0,m)) is false.
+  q4       7.70s    238MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is true.
+  q5       5.00s    263MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is true.
+  q6       1.52s     71MB  not attacker_p1(ID_CREDI[]) is true.
+  q7       1.00s     71MB  not attacker_p1(app_data_UE[]) is true.
+  q8       2.02s     71MB  not attacker_p1(app_data_DN[]) is true.
+  q9       1.08s     71MB  not attacker_p1(MSK_test[]) is true.
+  q10      0.88s     71MB  not attacker_p1(EMSK_test[]) is true.
+==================================================================
+edhoc_m3_quantum.pv
+  query     time  peakmem  result
+  q1      26.37s    122MB  not event(UE_finish(W0,a,b)) is false.
+  q2      24.73s    125MB  not event(DN_finish(W0,a,b)) is false.
+  q3      24.35s    119MB  not event(UE_send_M1(W0,m)) is false.
+  q4      61.65s    445MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is false.
+  q5     1856.83s   2834MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is false.
+  q6      25.50s    118MB  not attacker_p1(ID_CREDI[]) is false.
+  q7      24.52s    118MB  not attacker_p1(app_data_UE[]) is false.
+  q8      24.48s    118MB  not attacker_p1(app_data_DN[]) is false.
+  q9      24.43s    119MB  not attacker_p1(MSK_test[]) is false.
+  q10     24.23s    118MB  not attacker_p1(EMSK_test[]) is false.
+==================================================================
+edhoc_m3_kci.pv
+  query     time  peakmem  result
+  q1       1.39s     98MB  inj-event(UE_recv_M2(W1,x_2,t)) ==> inj-event(DN_send_M2(W1,x_2,t)) is true.
+  q2       4.88s    241MB  inj-event(DN_recv_M3(W2,x_2,t)) ==> inj-event(UE_send_M3(W2,x_2,t)) is true.
+==================================================================
+eaptls_classic_classical.pv
+  query     time  peakmem  result
+  q1       0.37s     46MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.36s     44MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.26s     41MB  not event(UE_send_M1(W0,m)) is false.
+  q4       0.63s     87MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is true.
+  q5       0.69s    102MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is true.
+  q6       1.24s    172MB  inj-event(UE_recv_M4(W0,x_1,t)) ==> inj-event(DN_send_M4(W0,x_1,t)) is true.
+  q7       0.80s     41MB  not attacker_p1(ID_CREDI[]) is true.
+  q8       0.45s     41MB  not attacker_p1(app_data_UE[]) is true.
+  q9       0.29s     41MB  not attacker_p1(app_data_DN[]) is true.
+  q10      0.32s     41MB  not attacker_p1(MSK_test[]) is true.
+  q11      0.32s     41MB  not attacker_p1(EMSK_test[]) is true.
+==================================================================
+eaptls_classic_quantum.pv
+  query     time  peakmem  result
+  q1       0.50s     47MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.46s     47MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.50s     43MB  not event(UE_send_M1(W0,m)) is false.
+  q4       2.34s    106MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is false.
+  q5      10.71s    368MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is false.
+  q6       2.17s    193MB  inj-event(UE_recv_M4(W0,x_1,t)) ==> inj-event(DN_send_M4(W0,x_1,t)) is false.
+  q7       0.40s     43MB  not attacker_p1(ID_CREDI[]) is false.
+  q8       0.88s     44MB  not attacker_p1(app_data_UE[]) is false.
+  q9       0.55s     43MB  not attacker_p1(app_data_DN[]) is false.
+  q10      0.55s     44MB  not attacker_p1(MSK_test[]) is false.
+  q11      0.55s     44MB  not attacker_p1(EMSK_test[]) is false.
+==================================================================
+eaptls_classic_kci.pv
+  query     time  peakmem  result
+  q1       1.00s     77MB  inj-event(UE_recv_M2(W1,x_2,t)) ==> inj-event(DN_send_M2(W1,x_2,t)) is true.
+  q2       1.35s    126MB  inj-event(UE_recv_M4(W1,x_2,t)) ==> inj-event(DN_send_M4(W1,x_2,t)) is true.
+  q3       1.15s     99MB  inj-event(DN_recv_M3(W2,x_2,t)) ==> inj-event(UE_send_M3(W2,x_2,t)) is true.
+==================================================================
+eaptls_hybrid_classical.pv
+  query     time  peakmem  result
+  q1       0.74s     84MB  not event(UE_finish(W0,a,b)) is false.
+  q2       0.72s     84MB  not event(DN_finish(W0,a,b)) is false.
+  q3       0.66s     75MB  not event(UE_send_M1(W0,m)) is false.
+  q4       2.21s    187MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is true.
+  q5       2.60s    260MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is true.
+  q6       3.82s    430MB  inj-event(UE_recv_M4(W0,x_1,t)) ==> inj-event(DN_send_M4(W0,x_1,t)) is true.
+  q7       0.87s     74MB  not attacker_p1(ID_CREDI[]) is true.
+  q8       0.75s     75MB  not attacker_p1(app_data_UE[]) is true.
+  q9       0.69s     75MB  not attacker_p1(app_data_DN[]) is true.
+  q10      0.66s     74MB  not attacker_p1(MSK_test[]) is true.
+  q11      0.67s     74MB  not attacker_p1(EMSK_test[]) is true.
+==================================================================
+eaptls_hybrid_quantum.pv
+  query     time  peakmem  result
+  q1       1.19s     89MB  not event(UE_finish(W0,a,b)) is false.
+  q2       1.18s     91MB  not event(DN_finish(W0,a,b)) is false.
+  q3       1.13s     80MB  not event(UE_send_M1(W0,m)) is false.
+  q4       2.99s    208MB  inj-event(UE_recv_M2(W0,x_1,t)) ==> inj-event(DN_send_M2(W0,x_1,t)) is true.
+  q5       3.57s    267MB  inj-event(DN_recv_M3(W0,x_1,t)) ==> inj-event(UE_send_M3(W0,x_1,t)) is true.
+  q6       4.74s    445MB  inj-event(UE_recv_M4(W0,x_1,t)) ==> inj-event(DN_send_M4(W0,x_1,t)) is true.
+  q7       1.05s     80MB  not attacker_p1(ID_CREDI[]) is true.
+  q8       1.00s     80MB  not attacker_p1(app_data_UE[]) is true.
+  q9       1.02s     81MB  not attacker_p1(app_data_DN[]) is true.
+  q10      1.39s     80MB  not attacker_p1(MSK_test[]) is true.
+  q11      1.11s     80MB  not attacker_p1(EMSK_test[]) is true.
+==================================================================
+eaptls_hybrid_kci.pv
+  query     time  peakmem  result
+  q1       1.80s    143MB  inj-event(UE_recv_M2(W1,x_2,t)) ==> inj-event(DN_send_M2(W1,x_2,t)) is true.
+  q2       2.92s    257MB  inj-event(UE_recv_M4(W1,x_2,t)) ==> inj-event(DN_send_M4(W1,x_2,t)) is true.
+  q3       2.47s    180MB  inj-event(DN_recv_M3(W2,x_2,t)) ==> inj-event(UE_send_M3(W2,x_2,t)) is true.
+DONE

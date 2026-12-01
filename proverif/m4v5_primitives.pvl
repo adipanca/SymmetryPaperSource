@@ -1,0 +1,99 @@
+(* ---------------- Channel, types ---------------- *)
+free c : channel.
+
+type exponent.          (* X25519 scalar                              *)
+type kemsk.             (* ML-KEM-768 decapsulation key               *)
+type xpk.               (* X-Wing public key (ML-KEM-768 ek, X25519)  *)
+type edsk.              (* Ed25519 signing key                        *)
+type edpk.              (* Ed25519 verification key                   *)
+type mdsk.              (* ML-DSA-44 signing key                      *)
+type mdpk.              (* ML-DSA-44 verification key                 *)
+
+(* ---------------- X-Wing hybrid KEM (ML-KEM-768 + X25519, SHA3 combiner) ----------------
+ * Modelled as compact terms (no DH equational theory), keeping the two
+ * halves visible. (Spelling X25519 out with a DH equational theory and the
+ * 5-input combiner hash made the transcript terms grow exponentially, and
+ * ProVerif ran out of memory.)
+ * A static or ephemeral key pair is (k, x): k = ML-KEM-768 decapsulation key,
+ * x = X25519 scalar, pk = xwpk(k, x). Encapsulation draws ML-KEM coins s and an
+ * X25519 ephemeral scalar e: ct = xw_ct(pk, s, e), ss = xw_ss(pk, s, e).
+ * xw_ss is public: whoever knows the coins (the encapsulator, honest or not)
+ * knows ss. Since ss binds pk and both coins, it also binds (ct_M, ct_X, pk_X)
+ * as the X-Wing combiner does. *)
+fun xwpk(kemsk, exponent) : xpk.
+fun xw_ct(xpk, bitstring, exponent) : bitstring.
+fun xw_ss(xpk, bitstring, exponent) : bitstring.
+fun xpk2b(xpk) : bitstring [data, typeConverter].
+(* Honest decapsulation uses both secret halves. *)
+reduc forall k:kemsk, x:exponent, s:bitstring, e:exponent;
+  xw_decaps(k, x, xw_ct(xwpk(k, x), s, e)) = xw_ss(xwpk(k, x), s, e).
+(* Each secret half alone opens only its own component of ct: k yields the
+ * ML-KEM shared secret (stand-in: s); x yields the X25519 shared secret
+ * (stand-in: e, which is used nowhere else). ss needs both, so the hybrid
+ * secret stays safe as long as one half does. *)
+reduc forall k:kemsk, x:exponent, s:bitstring, e:exponent;
+  mlkem_dec(k, xw_ct(xwpk(k, x), s, e)) = s.
+reduc forall k:kemsk, x:exponent, s:bitstring, e:exponent;
+  x25519_dec(x, xw_ct(xwpk(k, x), s, e)) = e.
+
+(* ---------------- Ed25519 (EUF-CMA, classical) ---------------- *)
+fun edpub(edsk) : edpk.
+fun edsign(bitstring, edsk) : bitstring.
+reduc forall m:bitstring, k:edsk; edverify(edpub(k), edsign(m, k)) = m.
+
+(* ---------------- ML-DSA-44 (EUF-CMA, post-quantum) ---------------- *)
+fun mdpub(mdsk) : mdpk.
+fun mdsign(bitstring, mdsk) : bitstring.
+reduc forall m:bitstring, k:mdsk; mdverify(mdpub(k), mdsign(m, k)) = m.
+
+(* ---------------- Hash, HKDF, AEAD ---------------- *)
+fun H(bitstring) : bitstring.
+fun extract(bitstring, bitstring) : bitstring.      (* HKDF-Extract(salt, ikm) *)
+fun expands(bitstring, bitstring) : bitstring.      (* HKDF-Expand(prk, info)  *)
+fun AEAD_enc(bitstring, bitstring) : bitstring.
+reduc forall k:bitstring, m:bitstring; AEAD_dec(k, AEAD_enc(k, m)) = m.
+fun AEAD_enc_aad(bitstring, bitstring, bitstring) : bitstring.
+reduc forall k:bitstring, a:bitstring, m:bitstring;
+  AEAD_dec_aad(k, a, AEAD_enc_aad(k, a, m)) = m.
+
+(* ---------------- Quantum oracle (used only in *_quantum.pv) ----------------
+ * A quantum adversary solves discrete logarithms (Shor) and therefore
+ * recovers the X25519 scalar of any X-Wing public key, the X25519 ephemeral
+ * of any X-Wing ciphertext, and Ed25519 signing keys.
+ * No oracle exists for ML-KEM-768 or ML-DSA-44. *)
+reduc forall k:kemsk, x:exponent; q_xpk(xwpk(k, x)) = x [private].
+reduc forall p:xpk, s:bitstring, e:exponent; q_xct(xw_ct(p, s, e)) = e [private].
+reduc forall k:edsk; qed(edpub(k)) = k [private].
+
+(* ---------------- Constants ---------------- *)
+const W0, W1, W2 : bitstring.             (* world / epoch tags *)
+const SuitesI, CI, CR, EAD4empty, Len2, Len3, commit : bitstring.
+const M_0, M_1, M_2, M_3, M_4 : bitstring.
+const lbl_K2, lbl_K3, lbl_K4, lbl_MAC2, lbl_MAC3, lbl_out, lbl_MSK, lbl_EMSK : bitstring.
+const lbl_xw, lbl_hyb, lbl_shs, lbl_chs, lbl_scv, lbl_ccv, lbl_sfin, lbl_cfin, lbl_ms, lbl_sapp : bitstring.
+
+(* ---------------- Secrets under test ---------------- *)
+free ID_CREDI : bitstring [private].
+free ID_CREDR : bitstring [private].
+free app_data_UE, app_data_DN : bitstring [private].
+free MSK_test, EMSK_test, MSK_test2, EMSK_test2 : bitstring [private].
+
+(* ---------------- Events (first argument = world/epoch tag) ---------------- *)
+event UE_send_M1(bitstring, bitstring).
+event UE_send_M1hdr(bitstring, bitstring, bitstring).
+event DN_acc_M1(bitstring, bitstring, bitstring).
+event DN_acc_inner(bitstring, bitstring, bitstring).
+event DN_send_M2(bitstring, bitstring, bitstring, bitstring, bitstring).
+event UE_recv_M2(bitstring, bitstring, bitstring, bitstring, bitstring).
+event UE_send_M3(bitstring, bitstring, bitstring, bitstring, bitstring).
+event DN_recv_M3(bitstring, bitstring, bitstring, bitstring, bitstring).
+event DN_send_M4(bitstring, bitstring, bitstring, bitstring, bitstring).
+event UE_recv_M4(bitstring, bitstring, bitstring, bitstring, bitstring).
+event UE_finish(bitstring, bitstring, bitstring).
+event DN_finish(bitstring, bitstring, bitstring).
+
+table recs(bitstring, kemsk, exponent, xpk).
+
+let QXW = (! in(c, p:xpk); out(c, q_xpk(p))) | (! in(c, ct:bitstring); out(c, q_xct(ct))).
+let QED = ! in(c, p:edpk); out(c, qed(p)).
+

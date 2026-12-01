@@ -1,0 +1,50 @@
+diff --git a/share/dictionary.freeradius.internal b/share/dictionary.freeradius.internal
+index 52b9bb8..20f540d 100644
+--- a/share/dictionary.freeradius.internal
++++ b/share/dictionary.freeradius.internal
+@@ -871,6 +871,7 @@ VALUE	EAP-Type			PWD			52
+ VALUE	EAP-Type			EKEv1			53
+ VALUE	EAP-Type			PT-EAP			54
+ VALUE	EAP-Type			TEAP			55
++VALUE	EAP-Type			EDHOC			56
+ 
+ #
+ #	And this is what most people mean by MS-CHAPv2
+diff --git a/src/main/version.c b/src/main/version.c
+index c190337..e487766 100644
+--- a/src/main/version.c
++++ b/src/main/version.c
+@@ -56,6 +56,19 @@ int ssl_check_consistency(void)
+ 
+ 	ssl_linked = SSLeay();
+ 
++	/*
++	 *	EAP-TLS Hybrid PQC baseline: allow a radiusd built against
++	 *	OpenSSL 3.x headers to run against a newer 3.x runtime (same
++	 *	major version, linked minor >= built minor; OpenSSL keeps the
++	 *	ABI stable within 3.x). The testbed loads OpenSSL 3.2 through
++	 *	LD_LIBRARY_PATH, because oqs-provider supports provider-based
++	 *	TLS 1.3 signature algorithms (ML-DSA-44) only from OpenSSL 3.2.
++	 *	Every other combination is checked as before.
++	 */
++	if (((ssl_linked & 0xf0000000) == 0x30000000) &&
++	    ((ssl_built & 0xf0000000) == 0x30000000) &&
++	    ((ssl_linked & 0xfff00000) >= (ssl_built & 0xfff00000))) return 0;
++
+ 	/*
+ 	 *	Major and minor versions mismatch, that's bad.
+ 	 */
+diff --git a/src/modules/rlm_eap/libeap/eap_types.h b/src/modules/rlm_eap/libeap/eap_types.h
+index beee998..31d6757 100644
+--- a/src/modules/rlm_eap/libeap/eap_types.h
++++ b/src/modules/rlm_eap/libeap/eap_types.h
+@@ -100,7 +100,8 @@ typedef enum eap_method {
+ 	PW_EAP_EKE,			/* 53 */
+ 	PW_EAP_PT_EAP,			/* 54 */
+ 	PW_EAP_TEAP,			/* 55 */
+-	PW_EAP_MAX_TYPES		/* 56 - for validation */
++	PW_EAP_EDHOC,			/* 56 */
++	PW_EAP_MAX_TYPES		/* 57 - for validation */
+ } eap_type_t;
+ 
+ #define PW_EAP_EXPANDED_TYPE	(254)

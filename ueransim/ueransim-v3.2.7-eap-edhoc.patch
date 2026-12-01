@@ -1,0 +1,1025 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 08ec1fd..fcb58bf 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -6,6 +6,10 @@ set(CMAKE_C_STANDARD 11)
+ 
+ include_directories(src)
+ 
++# Shared EAP-EDHOC core (edhoc/ of the paper repository, two levels up)
++set(EDHOC_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../edhoc CACHE PATH "EAP-EDHOC core directory")
++include_directories(${EDHOC_DIR})
++
+ #################### SUB DIRECTORIES ####################
+ 
+ add_subdirectory(src/ext)
+@@ -39,6 +43,9 @@ target_compile_options(nr-ue PRIVATE -Wall -Wextra -pedantic)
+ target_link_libraries(nr-ue common-lib)
+ target_link_libraries(nr-ue ue)
+ 
++# EAP-EDHOC core (must be built first: make -C edhoc)
++target_link_libraries(nr-ue ${EDHOC_DIR}/libedhoc4.a sodium mbedcrypto)
++
+ ###################### IF BINDER ######################
+ add_library(devbnd SHARED src/binder.cpp)
+ target_compile_options(devbnd PRIVATE -D_GNU_SOURCE -Wall -Wextra)
+diff --git a/config/open5gs-ue.yaml b/config/open5gs-ue.yaml
+index 93629d8..216f2f9 100644
+--- a/config/open5gs-ue.yaml
++++ b/config/open5gs-ue.yaml
+@@ -47,6 +47,14 @@ uacAcc:
+   class14: false
+   class15: false
+ 
++# EAP secondary authentication by the DN-AAA during PDU session
++# establishment: DN-specific identity sent in the EAP-Response/Identity
++# (TS 33.501 11.1.2): an anonymous NAI (RFC 7542 2.4); the DN-AAA finds
++# the UE's EAP-EDHOC record by KeyID_B in message_1.
++secondaryAuth:
++  identity: '@edhoc.internet'
++  xwingNextKeygen: 'pregen'
++
+ # Initial PDU sessions to be established
+ sessions:
+   - type: 'IPv4'
+diff --git a/src/gnb/ngap/nas.cpp b/src/gnb/ngap/nas.cpp
+index 6bd6beb..b163016 100644
+--- a/src/gnb/ngap/nas.cpp
++++ b/src/gnb/ngap/nas.cpp
+@@ -6,6 +6,7 @@
+ // See README, LICENSE, and CONTRIBUTING files for licensing details.
+ //
+ 
++#include <ue/nas/sm/e4t.hpp>
+ #include "encode.hpp"
+ #include "task.hpp"
+ #include "utils.hpp"
+@@ -156,6 +157,7 @@ void NgapTask::handleUplinkNasTransport(int ueId, const OctetString &nasPdu)
+     asn::SetOctetString(ieNasPdu->value.choice.NAS_PDU, nasPdu);
+ 
+     auto *pdu = asn::ngap::NewMessagePdu<ASN_NGAP_UplinkNASTransport>({ieNasPdu});
++    nr::ue::E4T("gnb_ngap_tx", ueId, nasPdu.length());     // UplinkNASTransport out
+     sendNgapUeAssociated(ueId, pdu);
+ }
+ 
+@@ -181,6 +183,7 @@ void NgapTask::sendNasNonDeliveryIndication(int ueId, const OctetString &nasPdu,
+ 
+ void NgapTask::receiveDownlinkNasTransport(int amfId, ASN_NGAP_DownlinkNASTransport *msg)
+ {
++    nr::ue::E4T("gnb_ngap_dl_rx", amfId, 0);               // DownlinkNASTransport in
+     auto *ue = findUeByNgapIdPair(amfId, ngap_utils::FindNgapIdPair(msg));
+     if (ue == nullptr)
+         return;
+diff --git a/src/gnb/ngap/session.cpp b/src/gnb/ngap/session.cpp
+index 21f3547..b72ddda 100644
+--- a/src/gnb/ngap/session.cpp
++++ b/src/gnb/ngap/session.cpp
+@@ -6,6 +6,7 @@
+ // See README, LICENSE, and CONTRIBUTING files for licensing details.
+ //
+ 
++#include <ue/nas/sm/e4t.hpp>
+ #include "encode.hpp"
+ #include "task.hpp"
+ #include "utils.hpp"
+@@ -42,6 +43,7 @@ namespace nr::gnb
+ 
+ void NgapTask::receiveSessionResourceSetupRequest(int amfId, ASN_NGAP_PDUSessionResourceSetupRequest *msg)
+ {
++    nr::ue::E4T("gnb_ngap_setup_rx", amfId, 0);            // PDUSessionResourceSetupRequest in
+     std::vector<ASN_NGAP_PDUSessionResourceSetupItemSURes *> successList;
+     std::vector<ASN_NGAP_PDUSessionResourceFailedToSetupItemSURes *> failedList;
+ 
+diff --git a/src/gnb/rrc/handler.cpp b/src/gnb/rrc/handler.cpp
+index 9f32e66..d3cc315 100644
+--- a/src/gnb/rrc/handler.cpp
++++ b/src/gnb/rrc/handler.cpp
+@@ -6,6 +6,7 @@
+ // See README, LICENSE, and CONTRIBUTING files for licensing details.
+ //
+ 
++#include <ue/nas/sm/e4t.hpp>
+ #include "task.hpp"
+ 
+ #include <gnb/ngap/task.hpp>
+@@ -41,6 +42,7 @@ namespace nr::gnb
+ 
+ void GnbRrcTask::handleDownlinkNasDelivery(int ueId, const OctetString &nasPdu)
+ {
++    nr::ue::E4T("gnb_dl_nas_tx", ueId, nasPdu.length());   // DL NAS to the UE (RRC)
+     auto *pdu = asn::New<ASN_RRC_DL_DCCH_Message>();
+     pdu->message.present = ASN_RRC_DL_DCCH_MessageType_PR_c1;
+     pdu->message.choice.c1 =
+@@ -60,6 +62,7 @@ void GnbRrcTask::handleDownlinkNasDelivery(int ueId, const OctetString &nasPdu)
+ 
+ void GnbRrcTask::deliverUplinkNas(int ueId, OctetString &&nasPdu)
+ {
++    nr::ue::E4T("gnb_ul_nas_rx", ueId, nasPdu.length());   // RRC got the UL NAS
+     auto w = std::make_unique<NmGnbRrcToNgap>(NmGnbRrcToNgap::UPLINK_NAS_DELIVERY);
+     w->ueId = ueId;
+     w->pdu = std::move(nasPdu);
+diff --git a/src/lib/nas/eap.cpp b/src/lib/nas/eap.cpp
+index 79e33e1..f5e56af 100644
+--- a/src/lib/nas/eap.cpp
++++ b/src/lib/nas/eap.cpp
+@@ -147,6 +147,15 @@ eap::EapNotification::EapNotification(eap::ECode code, octet id, OctetString &&r
+ {
+ }
+ 
++eap::EapEdhoc::EapEdhoc(eap::ECode code, octet id) : Eap(code, id, EEapType::EAP_EDHOC), rawData{}
++{
++}
++
++eap::EapEdhoc::EapEdhoc(eap::ECode code, octet id, OctetString &&rawData)
++    : Eap(code, id, EEapType::EAP_EDHOC), rawData(std::move(rawData))
++{
++}
++
+ void eap::EncodeEapPdu(OctetString &stream, const eap::Eap &pdu)
+ {
+     int initialLength = stream.length();
+@@ -179,6 +188,8 @@ void eap::EncodeEapPdu(OctetString &stream, const eap::Eap &pdu)
+             stream.append(((const EapNotification &)pdu).rawData);
+         else if (pdu.eapType == EEapType::IDENTITY)
+             stream.append(((const EapIdentity &)pdu).rawData);
++        else if (pdu.eapType == EEapType::EAP_EDHOC)
++            stream.append(((const EapEdhoc &)pdu).rawData);
+ 
+         octet2 realLength = octet2{stream.length() - initialLength};
+         stream.data()[initialLength + 2] = realLength[0];
+@@ -263,6 +274,8 @@ std::unique_ptr<eap::Eap> eap::DecodeEapPdu(const OctetView &stream)
+         return std::unique_ptr<Eap>(new EapNotification(code, id, stream.readOctetString(innerLength)));
+     else if (type == EEapType::IDENTITY)
+         return std::unique_ptr<Eap>(new EapIdentity(code, id, stream.readOctetString(innerLength)));
++    else if (type == EEapType::EAP_EDHOC)
++        return std::unique_ptr<Eap>(new EapEdhoc(code, id, stream.readOctetString(innerLength)));
+ 
+     return nullptr;
+ }
+diff --git a/src/lib/nas/eap.hpp b/src/lib/nas/eap.hpp
+index c8a988e..a666992 100644
+--- a/src/lib/nas/eap.hpp
++++ b/src/lib/nas/eap.hpp
+@@ -128,6 +128,7 @@ enum class EEapType
+     EAP_GPSK = 51,
+     EAP_PWD = 52,
+     EAP_EKEV1 = 53,
++    EAP_EDHOC = 56, // EAP-EDHOC, the type value of this testbed (rlm_eap_edhoc)
+     EXPANDED_EAP_TYPE = 254,
+     EXPERIMENTAL = 255,
+ };
+@@ -196,6 +197,17 @@ class EapNotification : public Eap
+     EapNotification(ECode code, octet id, OctetString &&rawData);
+ };
+ 
++// EAP-EDHOC: the type-data (flags byte, optional length, EDHOC fragment) is
++// carried opaquely; the EAP-EDHOC state machine is in ue/nas/sm/transport.cpp
++class EapEdhoc : public Eap
++{
++  public:
++    OctetString rawData;
++
++    EapEdhoc(ECode code, octet id);
++    EapEdhoc(ECode code, octet id, OctetString &&rawData);
++};
++
+ void EncodeEapPdu(OctetString &stream, const Eap &eap);
+ std::unique_ptr<Eap> DecodeEapPdu(const OctetView &stream);
+ 
+diff --git a/src/lib/sctp/internal.cpp b/src/lib/sctp/internal.cpp
+index 403eb86..e49a89c 100644
+--- a/src/lib/sctp/internal.cpp
++++ b/src/lib/sctp/internal.cpp
+@@ -108,6 +108,14 @@ void SetEventOptions(int sd)
+ 
+     if (setsockopt(sd, IPPROTO_SCTP, SCTP_EVENTS, &events, 8) < 0)
+         ThrowError("SCTP SCTP_EVENTS option failed");
++
++    // Send each NGAP message at once. Without it the SCTP Nagle algorithm holds
++    // a small message while earlier data waits for the peer's delayed SACK
++    // (up to 200 ms), so every request after the first one of a burst was late.
++    // Open5GS sets the same option on its side.
++    int noDelay = 1;
++    if (setsockopt(sd, IPPROTO_SCTP, SCTP_NODELAY, &noDelay, sizeof(noDelay)) < 0)
++        ThrowError("SCTP SCTP_NODELAY option failed");
+ }
+ 
+ void StartListening(int sd)
+diff --git a/src/ue.cpp b/src/ue.cpp
+index ca10b6c..8063925 100644
+--- a/src/ue.cpp
++++ b/src/ue.cpp
+@@ -164,6 +164,14 @@ static nr::ue::UeConfig *ReadConfigYaml()
+         result->tunName = yaml::GetString(config, "tunName", 1, 12);
+     if (yaml::HasField(config, "tunNetmask"))
+         result->tunNetmask = yaml::GetString(config, "tunNetmask", 9, 15);
++    if (yaml::HasField(config, "secondaryAuth"))
++    {
++        auto secondaryAuth = config["secondaryAuth"];
++        if (yaml::HasField(secondaryAuth, "identity"))
++            result->secondaryAuthIdentity = yaml::GetString(secondaryAuth, "identity", 1, 200);
++        if (yaml::HasField(secondaryAuth, "xwingNextKeygen"))
++            result->secondaryAuthNextKeygen = yaml::GetString(secondaryAuth, "xwingNextKeygen", 1, 20);
++    }
+ 
+     yaml::AssertHasField(config, "integrity");
+     yaml::AssertHasField(config, "ciphering");
+@@ -363,6 +371,8 @@ static nr::ue::UeConfig *GetConfigByUe(int ueIndex)
+     c->routingIndicator = g_refConfig->routingIndicator;
+     c->tunName = g_refConfig->tunName;
+     c->tunNetmask = g_refConfig->tunNetmask;
++    c->secondaryAuthIdentity = g_refConfig->secondaryAuthIdentity;
++    c->secondaryAuthNextKeygen = g_refConfig->secondaryAuthNextKeygen;
+     c->hplmn = g_refConfig->hplmn;
+     c->configuredNssai = g_refConfig->configuredNssai;
+     c->defaultConfiguredNssai = g_refConfig->defaultConfiguredNssai;
+diff --git a/src/ue/app/cmd_handler.cpp b/src/ue/app/cmd_handler.cpp
+index d2ed0c6..63432a9 100644
+--- a/src/ue/app/cmd_handler.cpp
++++ b/src/ue/app/cmd_handler.cpp
+@@ -190,7 +190,18 @@ void UeCmdHandler::handleCmdImpl(NmUeCliCommand &msg)
+         config.isEmergency = msg.cmd->isEmergency;
+         config.apn = msg.cmd->apn;
+         config.sNssai = msg.cmd->sNssai;
++        // The request runs the UAC check, which waits (100 ms) for the RRC
++        // task: let RRC run meanwhile, or every CLI request is "barred" and
++        // only leaves on the T3580 retransmission. RLS runs as well, so the
++        // request goes out at once instead of after the paused RLS loop wakes
++        // up (20 ms polling).
++        m_base->rrcTask->requestUnpause();
++        m_base->rlsTask->requestUnpause();
++        for (int i = 0; i < 100 && (m_base->rrcTask->isPauseConfirmed() || m_base->rlsTask->isPauseConfirmed()); i++)
++            utils::Sleep(1);
+         m_base->nasTask->sm->sendEstablishmentRequest(config);
++        m_base->rlsTask->requestPause();
++        m_base->rrcTask->requestPause();
+         sendResult(msg.address, "PDU session establishment procedure triggered");
+         break;
+     }
+diff --git a/src/ue/nas/mm/messaging.cpp b/src/ue/nas/mm/messaging.cpp
+index 96ac9f4..0b46001 100644
+--- a/src/ue/nas/mm/messaging.cpp
++++ b/src/ue/nas/mm/messaging.cpp
+@@ -6,6 +6,7 @@
+ // See README, LICENSE, and CONTRIBUTING files for licensing details.
+ //
+ 
++#include <ue/nas/sm/e4t.hpp>
+ #include "mm.hpp"
+ 
+ #include <lib/nas/utils.hpp>
+@@ -104,6 +105,7 @@ static void RemoveCleartextIEs(nas::PlainMmMessage &msg, OctetString &&nasMsgCon
+ 
+ EProcRc NasMm::sendNasMessage(const nas::PlainMmMessage &msg)
+ {
++    E4T("ue_nas_tx", 0, (long long)msg.messageType);   // len = 5GMM message type
+     if (!m_base->shCtx.hasActiveCell())
+     {
+         m_logger->debug("NAS Transport aborted, no active cell");
+diff --git a/src/ue/nas/sm/base.cpp b/src/ue/nas/sm/base.cpp
+index 80b37b5..404b83e 100644
+--- a/src/ue/nas/sm/base.cpp
++++ b/src/ue/nas/sm/base.cpp
+@@ -22,6 +22,7 @@ NasSm::NasSm(TaskBase *base, NasTimers *timers) : m_base(base), m_timers(timers)
+ void NasSm::onStart(NasMm *mm)
+ {
+     m_mm = mm;
++    setupEdhocKeyPool();
+ }
+ 
+ void NasSm::onQuit()
+diff --git a/src/ue/nas/sm/e4t.hpp b/src/ue/nas/sm/e4t.hpp
+new file mode 100644
+index 0000000..a89972b
+--- /dev/null
++++ b/src/ue/nas/sm/e4t.hpp
+@@ -0,0 +1,68 @@
++//
++// E4_TIMING=1: one-line timestamps of the EAP-EDHOC secondary authentication
++// for the full-stack benchmark (benchmark/fullstack_bench.sh):
++//   [E4T] <tag> t_us=<CLOCK_MONOTONIC, us> sess=<psi> len=<bytes> [k=v ...]
++// All processes run on the same host, so t_us is comparable across them.
++// Off by default. No key material is printed, only 8 bytes of SHA-256(MSK).
++//
++
++#pragma once
++
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <ctime>
++
++#include <sodium.h>
++
++namespace nr::ue
++{
++
++inline bool E4TimingOn()
++{
++    static const bool on = [] {
++        const char *v = std::getenv("E4_TIMING");
++        return v && std::atoi(v) > 0;
++    }();
++    return on;
++}
++
++inline uint64_t E4NowUs()
++{
++    timespec ts{};
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    return (uint64_t)ts.tv_sec * 1000000ull + (uint64_t)ts.tv_nsec / 1000ull;
++}
++
++// extra: "" or " k=v ..." appended to the line
++inline void E4T(const char *tag, int sess, long long len, const char *extra = "")
++{
++    if (!E4TimingOn())
++        return;
++    std::fprintf(stderr, "[E4T] %s t_us=%llu sess=%d len=%lld%s\n", tag, (unsigned long long)E4NowUs(), sess,
++                 len, extra);
++}
++
++inline void E4TDuration(const char *tag, int sess, uint64_t t0)
++{
++    if (!E4TimingOn())
++        return;
++    char extra[48];
++    std::snprintf(extra, sizeof(extra), " dur_us=%llu", (unsigned long long)(E4NowUs() - t0));
++    E4T(tag, sess, 0, extra);
++}
++
++// first 8 bytes of SHA-256(MSK), to check that UE and DN-AAA derived the same MSK
++inline void E4TMskTag(int sess, const uint8_t *msk, size_t len)
++{
++    if (!E4TimingOn())
++        return;
++    uint8_t h[crypto_hash_sha256_BYTES];
++    crypto_hash_sha256(h, msk, len);
++    char extra[32];
++    std::snprintf(extra, sizeof(extra), " tag=%02x%02x%02x%02x%02x%02x%02x%02x", h[0], h[1], h[2], h[3], h[4],
++                  h[5], h[6], h[7]);
++    E4T("msk_tag", sess, (long long)len, extra);
++}
++
++} // namespace nr::ue
+diff --git a/src/ue/nas/sm/establishment.cpp b/src/ue/nas/sm/establishment.cpp
+index 4623a14..01b0cdd 100644
+--- a/src/ue/nas/sm/establishment.cpp
++++ b/src/ue/nas/sm/establishment.cpp
+@@ -7,6 +7,7 @@
+ //
+ 
+ #include "sm.hpp"
++#include "e4t.hpp"
+ #include <algorithm>
+ #include <lib/nas/proto_conf.hpp>
+ #include <lib/nas/utils.hpp>
+@@ -129,6 +130,7 @@ void NasSm::sendEstablishmentRequest(const SessionConfig &config)
+     pt.psi = psi;
+ 
+     /* Send SM message */
++    E4T("ue_pdu_req", psi, 0);
+     sendSmMessage(psi, *pt.message);
+ }
+ 
+@@ -140,6 +142,17 @@ void NasSm::receiveEstablishmentAccept(const nas::PduSessionEstablishmentAccept
+         return;
+ 
+     freeProcedureTransactionId(msg.pti);
++    if (E4TimingOn())
++    {
++        // eap: EAP code carried in the Accept (3 = EAP-Success), 0 = none
++        int eap = (msg.eapMessage.has_value() && msg.eapMessage->eap) ? (int)msg.eapMessage->eap->code : 0;
++        char extra[16];
++        std::snprintf(extra, sizeof(extra), " eap=%d", eap);
++        E4T("ue_pdu_acc", msg.pduSessionId, 0, extra);
++    }
++
++    // EAP-Success of the secondary authentication may arrive here
++    edhocOnResult(msg.eapMessage);
+ 
+     auto &pduSession = m_pduSessions[msg.pduSessionId];
+     if (pduSession->psState != EPsState::ACTIVE_PENDING)
+@@ -180,6 +193,16 @@ void NasSm::receiveEstablishmentAccept(const nas::PduSessionEstablishmentAccept
+ void NasSm::receiveEstablishmentReject(const nas::PduSessionEstablishmentReject &msg)
+ {
+     m_logger->err("PDU Session Establishment Reject received [%s]", nas::utils::EnumToString(msg.smCause.value));
++    if (E4TimingOn())
++    {
++        // cause: 5GSM cause (#29 user authentication or authorization
++        // failed); eap: EAP code in the Reject (4 = EAP-Failure), 0 = none
++        int eap = (msg.eapMessage.has_value() && msg.eapMessage->eap) ? (int)msg.eapMessage->eap->code : 0;
++        char extra[32];
++        std::snprintf(extra, sizeof(extra), " cause=%d eap=%d", (int)msg.smCause.value, eap);
++        E4T("ue_pdu_rej", msg.pduSessionId, 0, extra);
++    }
++    edhocOnResult(msg.eapMessage);
+ 
+     if (!checkPtiAndPsi(msg))
+         return;
+diff --git a/src/ue/nas/sm/resource.cpp b/src/ue/nas/sm/resource.cpp
+index b185fb2..773b5b2 100644
+--- a/src/ue/nas/sm/resource.cpp
++++ b/src/ue/nas/sm/resource.cpp
+@@ -7,6 +7,7 @@
+ //
+ 
+ #include "sm.hpp"
++#include "e4t.hpp"
+ #include <algorithm>
+ #include <lib/nas/proto_conf.hpp>
+ #include <lib/nas/utils.hpp>
+@@ -32,6 +33,7 @@ static bool IsEstablished(EPsState state)
+ void NasSm::localReleaseSession(int psi)
+ {
+     m_logger->debug("Performing local release of PDU session[%d]", psi);
++    E4T("ue_pdu_rel", psi, 0);
+ 
+     bool isEstablished = IsEstablished(m_pduSessions[psi]->psState);
+ 
+diff --git a/src/ue/nas/sm/sm.hpp b/src/ue/nas/sm/sm.hpp
+index 6134807..b4b1fa6 100644
+--- a/src/ue/nas/sm/sm.hpp
++++ b/src/ue/nas/sm/sm.hpp
+@@ -15,6 +15,10 @@
+ #include <ue/types.hpp>
+ #include <utils/nts.hpp>
+ 
++#include <string>
++#include <edhoc4.h>    // shared EAP-EDHOC method-4 core
++#include <edhoc4_db.h> // UE key record: CUR/NEXT slots
++
+ namespace nr::ue
+ {
+ 
+@@ -31,6 +35,23 @@ class NasSm
+     std::array<PduSession *, 16> m_pduSessions{};
+     std::array<ProcedureTransaction, 255> m_procedureTransactions{};
+ 
++    // EAP-EDHOC method 4 (SIGMA XWING) initiator state for secondary authentication
++    edhoc4_ctx m_edhocCtx{};
++    edhoc4_ue_state m_edhocUe{};          // slot of this session (NEXT if present, else CUR)
++    int m_edhocRound{-1};
++    bool m_edhocProvisioned{false};
++    std::string m_edhocRecPath{};     // EDHOC_UE_REC, two-slot record (CUR / NEXT)
++    bool m_edhocPromotePending{false}; // message_4 verified: promote NEXT once the reply is sent
++    bool m_edhocFallbackDone{false};   // this attempt runs on CUR after an EAP-Failure on NEXT
++    uint8_t m_edhocMsk[E4_MSK_LEN]{};
++    uint8_t m_edhocEmsk[E4_EMSK_LEN]{};
++    uint8_t m_edhocIn[E4_MAX_MSG]{};
++    size_t m_edhocInLen{0};
++    size_t m_edhocInPos{0};
++    uint8_t m_edhocOut[E4_MAX_MSG]{};
++    size_t m_edhocOutLen{0};
++    size_t m_edhocOutPos{0};
++
+     friend class UeCmdHandler;
+     friend class NasMm;
+     friend class NasTask;
+@@ -88,6 +109,11 @@ class NasSm
+     bool checkPtiAndPsi(const nas::SmMessage &msg);
+     void abortProcedureByPti(int pti);
+     void abortProcedureByPtiOrPsi(int pti, int psi);
++    void receivePduSessionAuthenticationCommand(const nas::PduSessionAuthenticationCommand &msg);
++    void receivePduSessionAuthenticationResult(const nas::PduSessionAuthenticationResult &msg);
++    bool ensureEdhocProvisioned();
++    void setupEdhocKeyPool();
++    void edhocOnResult(const std::optional<nas::IEEapMessage> &eap);
+ 
+   private: /* Service Access Point */
+     void handleNasEvent(const NmUeNasToNas &msg);
+diff --git a/src/ue/nas/sm/transport.cpp b/src/ue/nas/sm/transport.cpp
+index 2602aa9..8a4d534 100644
+--- a/src/ue/nas/sm/transport.cpp
++++ b/src/ue/nas/sm/transport.cpp
+@@ -7,7 +7,11 @@
+ //
+ 
+ #include "sm.hpp"
++#include "e4t.hpp"
+ 
++#include <cstdlib>
++#include <cstring>
++#include <arpa/inet.h>
+ #include <stdexcept>
+ 
+ #include <lib/nas/utils.hpp>
+@@ -16,6 +20,113 @@
+ namespace nr::ue
+ {
+ 
++static constexpr size_t EDHOC_FRAG_FIRST_CAP = E4_EDHOC_FRAG_WIRE_MAX - E4_EDHOC_FRAG_HDR_LEN - E4_EDHOC_FRAG_LEN_LEN;
++static constexpr size_t EDHOC_FRAG_NEXT_CAP = E4_EDHOC_FRAG_WIRE_MAX - E4_EDHOC_FRAG_HDR_LEN;
++
++static OctetString EncodeEdhocFragment(const uint8_t *payload, size_t payloadLen, size_t &payloadPos)
++{
++    uint8_t wire[E4_MAX_MSG + E4_EDHOC_FRAG_HDR_LEN + E4_EDHOC_FRAG_LEN_LEN]{};
++
++    if (payloadPos > payloadLen)
++        return OctetString();
++
++    size_t remaining = payloadLen - payloadPos;
++    size_t fragCap = (payloadPos == 0) ? EDHOC_FRAG_FIRST_CAP : EDHOC_FRAG_NEXT_CAP;
++    size_t fragLen = remaining < fragCap ? remaining : fragCap;
++    size_t wireLen = E4_EDHOC_FRAG_HDR_LEN + ((payloadPos == 0 && remaining > fragLen) ? E4_EDHOC_FRAG_LEN_LEN : 0) + fragLen;
++
++    wire[0] = ((remaining > fragLen) ? E4_EDHOC_FRAG_FLAG_MORE : 0) |
++              ((payloadPos == 0 && remaining > fragLen) ? E4_EDHOC_FRAG_FLAG_LEN : 0);
++
++    size_t pos = 1;
++    if (payloadPos == 0 && remaining > fragLen)
++    {
++        uint16_t total = htons(static_cast<uint16_t>(payloadLen));
++        std::memcpy(wire + pos, &total, sizeof(total));
++        pos += sizeof(total);
++    }
++
++    std::memcpy(wire + pos, payload + payloadPos, fragLen);
++    payloadPos += fragLen;
++    return OctetString::FromArray(wire, wireLen);
++}
++
++static bool ParseEdhocWire(const OctetString &wire, uint8_t *inBuf, size_t &inLen,
++                           size_t &inPos, const uint8_t *&msg, size_t &msgLen,
++                           bool &needAck)
++{
++    const uint8_t *data = wire.data();
++    size_t dataLen = static_cast<size_t>(wire.length());
++
++    needAck = false;
++    msg = nullptr;
++    msgLen = 0;
++
++    if (!data || dataLen == 0)
++        return false;
++
++    uint8_t flags = data[0];
++    size_t pos = 1;
++
++    if (flags & E4_EDHOC_FRAG_FLAG_LEN)
++    {
++        if (dataLen < 3)
++            return false;
++
++        uint16_t total = 0;
++        std::memcpy(&total, data + 1, sizeof(total));
++        total = ntohs(total);
++        pos = 3;
++        if (total == 0 || total > E4_MAX_MSG)
++            return false;
++
++        if (inLen == 0)
++        {
++            inLen = total;
++            inPos = 0;
++        }
++        else if (inLen != total)
++        {
++            return false;
++        }
++    }
++
++    if (dataLen < pos)
++        return false;
++
++    size_t payloadLen = dataLen - pos;
++    if (inLen > 0)
++    {
++        if ((inPos + payloadLen) > inLen)
++            return false;
++
++        std::memcpy(inBuf + inPos, data + pos, payloadLen);
++        inPos += payloadLen;
++
++        if (flags & E4_EDHOC_FRAG_FLAG_MORE)
++        {
++            needAck = true;
++            return true;
++        }
++
++        if (inPos != inLen)
++            return false;
++
++        msg = inBuf;
++        msgLen = inLen;
++        inLen = 0;
++        inPos = 0;
++        return true;
++    }
++
++    if (flags & E4_EDHOC_FRAG_FLAG_MORE)
++        return false;
++
++    msg = data + pos;
++    msgLen = payloadLen;
++    return true;
++}
++
+ static ENasTransportHint MapMsgTypeToHint(nas::EMessageType msgType)
+ {
+     switch (msgType)
+@@ -91,6 +202,12 @@ void NasSm::receiveSmMessage(const nas::SmMessage &msg)
+ {
+     switch (msg.messageType)
+     {
++    case nas::EMessageType::PDU_SESSION_AUTHENTICATION_COMMAND:
++        receivePduSessionAuthenticationCommand((const nas::PduSessionAuthenticationCommand &)msg);
++        break;
++    case nas::EMessageType::PDU_SESSION_AUTHENTICATION_RESULT:
++        receivePduSessionAuthenticationResult((const nas::PduSessionAuthenticationResult &)msg);
++        break;
+     case nas::EMessageType::PDU_SESSION_ESTABLISHMENT_ACCEPT:
+         receiveEstablishmentAccept((const nas::PduSessionEstablishmentAccept &)msg);
+         break;
+@@ -112,6 +229,374 @@ void NasSm::receiveSmMessage(const nas::SmMessage &msg)
+     }
+ }
+ 
++void NasSm::receivePduSessionAuthenticationCommand(const nas::PduSessionAuthenticationCommand &msg)
++{
++    nas::PduSessionAuthenticationComplete resp;
++
++    m_logger->info("PDU Session Authentication Command received for PSI[%d]", msg.pduSessionId);
++    if (msg.eapMessage.eap && msg.eapMessage.eap->eapType == eap::EEapType::EAP_EDHOC)
++        E4T("ue_cmd_rx", msg.pduSessionId, 5 + ((const eap::EapEdhoc &)*msg.eapMessage.eap).rawData.length());
++    else
++        E4T("ue_cmd_rx", msg.pduSessionId, 0);
++
++    resp.pduSessionId = msg.pduSessionId;
++    resp.pti = msg.pti;
++
++    if (!msg.eapMessage.eap)
++    {
++        m_logger->err("Missing EAP payload in PDU Session Authentication Command");
++        sendSmCause(nas::ESmCause::INVALID_MANDATORY_INFORMATION, msg.pti, msg.pduSessionId);
++        return;
++    }
++
++    if (msg.eapMessage.eap->eapType == eap::EEapType::EAP_EDHOC)
++    {
++        const auto &in = (const eap::EapEdhoc &)*msg.eapMessage.eap;
++        OctetString outData;
++
++        // EDHOC start (a single 0x01 byte; ACKs are 0x00, fragments longer):
++        // a new secondary authentication. Drop what the previous session left
++        // in memory (finished, or aborted by a timeout without EAP-Success /
++        // Failure) and reload the record, NEXT if present; after a fallback
++        // the CUR state is kept. The EAP identity is sent by the SMF, so the
++        // UE sees no EAP-Request/Identity to reset on.
++        if (in.rawData.length() == 1 && in.rawData.data()[0] == 0x01)
++        {
++            m_edhocRound = -1;
++            m_edhocInLen = m_edhocInPos = 0;
++            m_edhocOutLen = m_edhocOutPos = 0;
++            m_edhocPromotePending = false;
++            edhoc4_ctx_wipe(&m_edhocCtx);
++            if (!m_edhocFallbackDone)
++                m_edhocProvisioned = false;
++        }
++
++        if (!ensureEdhocProvisioned())
++        {
++            m_logger->err("EAP-EDHOC: missing provisioning material, cannot run secondary authentication");
++            sendSmCause(nas::ESmCause::INSUFFICIENT_RESOURCES, msg.pti, msg.pduSessionId);
++            return;
++        }
++
++        const uint8_t *inData = in.rawData.data();
++        size_t inLen = static_cast<size_t>(in.rawData.length());
++        uint8_t buf[E4_MAX_MSG];
++        size_t outLen = 0;
++        int rc = E4_OK;
++
++        if (m_edhocOutPos < m_edhocOutLen)
++        {
++            outData = EncodeEdhocFragment(m_edhocOut, m_edhocOutLen, m_edhocOutPos);
++            if (outData.length() == 0)
++            {
++                m_logger->err("EAP-EDHOC: failed to continue fragmented response");
++                sendSmCause(nas::ESmCause::INSUFFICIENT_RESOURCES, msg.pti, msg.pduSessionId);
++                return;
++            }
++
++            if (m_edhocOutPos >= m_edhocOutLen)
++                m_logger->info("EAP-EDHOC: completed fragmented response");
++            else
++                m_logger->info("EAP-EDHOC: continued fragmented response (%zu bytes remaining)",
++                               m_edhocOutLen - m_edhocOutPos);
++        }
++        else if (m_edhocRound < 0)
++        {
++            if (!(inLen == 1 && inData[0] == 0x01))
++            {
++                m_logger->err("EAP-EDHOC: invalid start indication");
++                sendSmCause(nas::ESmCause::INVALID_MANDATORY_INFORMATION, msg.pti, msg.pduSessionId);
++                return;
++            }
++
++            // a new session on the slot loaded with the EAP identity; message_1
++            // generates (Nsk_A, Npk_A) and announces Npk_A in EAD_1
++            m_edhocPromotePending = false;
++            edhoc4_init_initiator(&m_edhocCtx, &m_edhocUe.self, m_edhocUe.peer_pk);
++            rc = edhoc4_i_make_msg1(&m_edhocCtx, buf, sizeof(buf), &outLen);
++            if (rc == E4_OK)
++            {
++                edhoc4_pool_stats_t pst;
++                edhoc4_pool_stats(&pst);
++                char extra[64];
++                snprintf(extra, sizeof(extra), " pool_miss=%lu pool_taken=%lu", pst.miss, pst.taken);
++                E4T("ue_msg1", msg.pduSessionId, (long long)outLen, extra);
++                // refill now, while the UE waits for message_2: a run that never
++                // reaches the promotion (lost message_3/4, EAP-Failure) must
++                // not leave the next one with an empty pool
++                edhoc4_pool_refill_async();
++                m_edhocRound = 1;
++                std::memcpy(m_edhocOut, buf, outLen);
++                m_edhocOutLen = outLen;
++                m_edhocOutPos = 0;
++                outData = EncodeEdhocFragment(m_edhocOut, m_edhocOutLen, m_edhocOutPos);
++                if (outData.length() == 0)
++                    rc = E4_ERR_BUF;
++                else if (m_edhocOutPos >= m_edhocOutLen)
++                    m_logger->info("EAP-EDHOC: sent message_1 (%zu bytes)", outLen);
++                else
++                    m_logger->info("EAP-EDHOC: sent message_1 fragment (%zu/%zu bytes)",
++                                   m_edhocOutPos, m_edhocOutLen);
++            }
++        }
++        else
++        {
++            bool needAck = false;
++            const uint8_t *msgData = nullptr;
++            size_t msgLen = 0;
++
++            if (!ParseEdhocWire(in.rawData, m_edhocIn, m_edhocInLen, m_edhocInPos, msgData, msgLen, needAck))
++            {
++                m_logger->err("EAP-EDHOC: fragment parse error while waiting for round %d", m_edhocRound);
++                sendSmCause(nas::ESmCause::INVALID_MANDATORY_INFORMATION, msg.pti, msg.pduSessionId);
++                return;
++            }
++
++            if (needAck)
++            {
++                uint8_t ackWire[1] = {0x00};
++                outData = OctetString::FromArray(ackWire, sizeof(ackWire));
++                resp.eapMessage.eap = std::make_unique<eap::EapEdhoc>(
++                    eap::ECode::RESPONSE, msg.eapMessage.eap->id, std::move(outData));
++                E4T("ue_cmpl_tx", msg.pduSessionId, 5 + sizeof(ackWire));
++                sendSmMessage(msg.pduSessionId, resp);
++                return;
++            }
++
++            if (m_edhocRound == 1)
++            {
++                E4T("ue_msg2", msg.pduSessionId, (long long)msgLen);
++                rc = edhoc4_i_handle_msg2(&m_edhocCtx, msgData, msgLen, buf, sizeof(buf), &outLen);
++                // write-ahead: NEXT = (Nsk_A, Npk_A, Npk_B) is durable before message_3
++                if (rc == E4_OK)
++                {
++                    uint64_t t0 = E4NowUs();
++                    rc = edhoc4_ue_store_next(m_edhocRecPath.c_str(), &m_edhocUe, &m_edhocCtx);
++                    E4TDuration("ue_store_next", msg.pduSessionId, t0);
++                }
++                if (rc == E4_OK)
++                {
++                    E4T("ue_msg3", msg.pduSessionId, (long long)outLen);
++                    m_edhocRound = 2;
++                    std::memcpy(m_edhocOut, buf, outLen);
++                    m_edhocOutLen = outLen;
++                    m_edhocOutPos = 0;
++                    outData = EncodeEdhocFragment(m_edhocOut, m_edhocOutLen, m_edhocOutPos);
++                    if (outData.length() == 0)
++                        rc = E4_ERR_BUF;
++                    else if (m_edhocOutPos >= m_edhocOutLen)
++                        m_logger->info("EAP-EDHOC: sent message_3 (%zu bytes)", outLen);
++                    else
++                        m_logger->info("EAP-EDHOC: sent message_3 fragment (%zu/%zu bytes)",
++                                       m_edhocOutPos, m_edhocOutLen);
++                }
++            }
++            else if (m_edhocRound == 2)
++            {
++                E4T("ue_msg4", msg.pduSessionId, (long long)msgLen);
++                rc = edhoc4_i_handle_msg4(&m_edhocCtx, msgData, msgLen);
++                if (rc == E4_OK)
++                {
++                    std::memcpy(m_edhocMsk, m_edhocCtx.msk, E4_MSK_LEN);
++                    E4TMskTag(msg.pduSessionId, m_edhocMsk, E4_MSK_LEN);
++                    std::memcpy(m_edhocEmsk, m_edhocCtx.emsk, E4_EMSK_LEN);
++                    m_logger->info("EAP-EDHOC: handshake complete, MSK/EMSK derived");
++
++                    // message_4 verified: NEXT is promoted (old sk_A erased) once the
++                    // closing ACK is sent, off the critical path
++                    m_edhocPromotePending = true;
++                    edhoc4_ctx_wipe(&m_edhocCtx);
++                    uint8_t ackWire[1] = {0x00};
++                    outData = OctetString::FromArray(ackWire, sizeof(ackWire));
++                    m_edhocRound = 3;
++                }
++            }
++            else
++            {
++                uint8_t ackWire[1] = {0x00};
++                outData = OctetString::FromArray(ackWire, sizeof(ackWire));
++            }
++        }
++
++        if (rc != E4_OK)
++        {
++            m_logger->err("EAP-EDHOC: protocol error at round %d: %s", m_edhocRound,
++                          edhoc4_strerror(rc));
++            m_edhocRound = -1; // reset for a possible retry
++            m_edhocInLen = 0;
++            m_edhocInPos = 0;
++            m_edhocOutLen = 0;
++            m_edhocOutPos = 0;
++            sendSmCause(nas::ESmCause::INSUFFICIENT_RESOURCES, msg.pti, msg.pduSessionId);
++            return;
++        }
++
++        E4T("ue_cmpl_tx", msg.pduSessionId, 5 + outData.length());
++        resp.eapMessage.eap = std::make_unique<eap::EapEdhoc>(
++            eap::ECode::RESPONSE, msg.eapMessage.eap->id, std::move(outData));
++    }
++    else if (msg.eapMessage.eap->eapType == eap::EEapType::IDENTITY)
++    {
++        // EAP-Request/Identity from the SMF (TS 33.501 11.1.2): answer with
++        // the DN-specific identity (ue.yaml secondaryAuth.identity; the
++        // EDHOC_EAP_IDENTITY environment variable overrides it), not the
++        // SUPI unless nothing is configured. The DN-AAA selects the per-UE
++        // EDHOC record (<db>/<identity>/) from it.
++        std::string identity = "imsi-000000000000000";
++        if (m_base && m_base->config && m_base->config->secondaryAuthIdentity.has_value())
++            identity = *m_base->config->secondaryAuthIdentity;
++        else if (m_base && m_base->config && m_base->config->supi.has_value())
++            identity = m_base->config->supi.value().value;
++        if (const char *eapId = std::getenv("EDHOC_EAP_IDENTITY"))
++            identity = eapId;
++        m_edhocRound = -1;
++        E4T("ue_cmpl_tx", msg.pduSessionId, 5 + (long long)identity.size());
++
++        resp.eapMessage.eap = std::make_unique<eap::EapIdentity>(
++            eap::ECode::RESPONSE,
++            msg.eapMessage.eap->id,
++            OctetString::FromAscii(identity));
++    }
++    else
++    {
++        m_logger->warn("Unsupported EAP type [%d] in secondary authentication, returning Notification",
++                       (int)msg.eapMessage.eap->eapType);
++
++        resp.eapMessage.eap = std::make_unique<eap::EapNotification>(
++            eap::ECode::RESPONSE,
++            msg.eapMessage.eap->id,
++            OctetString::FromAscii("UNSUPPORTED-EAP"));
++    }
++
++    sendSmMessage(msg.pduSessionId, resp);
++
++    if (m_edhocPromotePending)
++    {
++        m_edhocPromotePending = false;
++        uint64_t t0 = E4NowUs();
++        int prc = edhoc4_ue_promote(m_edhocRecPath.c_str(), &m_edhocUe);
++        E4TDuration("ue_promote", msg.pduSessionId, t0);
++        if (prc != E4_OK)
++            m_logger->err("EAP-EDHOC: failed to promote NEXT in %s", m_edhocRecPath.c_str());
++        else
++            m_logger->info("EAP-EDHOC: NEXT promoted, old one-time key erased");
++        m_edhocProvisioned = false;   // reload the slot for the next session
++        m_edhocFallbackDone = false;
++        edhoc4_pool_refill_async();   // pregen: next EAD_1 key pair, in the background
++    }
++}
++
++// Next one-time key pair (Nsk_A, Npk_A in EAD_1): pregen (default) keeps one
++// key in a locked in-memory pool, made here at start and again in the
++// background after message_1 is built (and after each promotion, a no-op
++// then); inline generates it while message_1 is
++// built. ue.yaml secondaryAuth.xwingNextKeygen, or EDHOC_NEXT_KEYGEN, which
++// overrides it. The pool is process-wide and never stored.
++void NasSm::setupEdhocKeyPool()
++{
++    static bool done = false;
++    if (done)
++        return;
++    done = true;
++    std::string mode = "pregen";
++    if (m_base && m_base->config && m_base->config->secondaryAuthNextKeygen.has_value())
++        mode = *m_base->config->secondaryAuthNextKeygen;
++    if (const char *env = std::getenv("EDHOC_NEXT_KEYGEN"))
++        mode = env;
++    int m = edhoc4_next_keygen_parse(mode.c_str());
++    if (m < 0)
++    {
++        m_logger->err("EAP-EDHOC: unknown xwingNextKeygen %s, using inline", mode.c_str());
++        m = E4_NEXT_KEYGEN_INLINE;
++    }
++    edhoc4_pool_config(m, 1);
++    edhoc4_pool_fill(1);
++    edhoc4_pool_stats_t st;
++    edhoc4_pool_stats(&st);
++    m_logger->info("EAP-EDHOC: next X-Wing key pair %s (pool %d key%s)", edhoc4_next_keygen_name(m), st.n,
++                   st.size ? (st.locked ? ", locked memory" : ", memory NOT locked") : "");
++}
++
++bool NasSm::ensureEdhocProvisioned()
++{
++    if (m_edhocProvisioned)
++        return true;
++
++    const char *recPath = std::getenv("EDHOC_UE_REC");
++    if (!recPath)
++        recPath = "/usr/local/etc/edhoc/ue.rec";
++    m_edhocRecPath = recPath;
++
++    if (edhoc4_ue_load(recPath, &m_edhocUe) != E4_OK)
++    {
++        m_logger->err("EAP-EDHOC: failed to load the UE key record from %s", recPath);
++        return false;
++    }
++
++    m_edhocProvisioned = true;
++    m_logger->info("EAP-EDHOC: loaded method-4 key record (%s slot)", m_edhocUe.using_next ? "NEXT" : "CUR");
++    E4T("ue_load", 0, 0, m_edhocUe.using_next ? " next=1" : " next=0");
++    return true;
++}
++
++// EAP-Success / EAP-Failure at the end of a session. An explicit EAP-Failure
++// after message_1 and before message_2 was verified, while on NEXT, means the
++// DN-AAA may never have committed NEXT: the next attempt runs on CUR, and NEXT
++// is KEPT (a Failure is unauthenticated, it may only delay, never erase a
++// key). If CUR is rejected too, both slots stay and the following session
++// starts on NEXT again. A timeout does not get here and changes nothing.
++void NasSm::edhocOnResult(const std::optional<nas::IEEapMessage> &eap)
++{
++    if (!eap.has_value() || !eap->eap || eap->eap->code != eap::ECode::FAILURE)
++        return;
++    if (m_edhocRound == 1 && m_edhocProvisioned && m_edhocUe.using_next && !m_edhocFallbackDone)
++    {
++        if (edhoc4_ue_fallback(m_edhocRecPath.c_str(), &m_edhocUe) == E4_OK)
++        {
++            m_edhocFallbackDone = true;   // keep the CUR state for the retry
++            E4T("ue_fallback", 0, 0);
++            m_logger->warn("EAP-EDHOC: EAP-Failure on NEXT, fallback=1 (next attempt on CUR, NEXT kept)");
++        }
++        else
++        {
++            m_logger->err("EAP-EDHOC: fallback to CUR failed in %s", m_edhocRecPath.c_str());
++            m_edhocProvisioned = false;
++        }
++    }
++    else
++    {
++        if (m_edhocRound == 1 && m_edhocFallbackDone)
++            m_logger->err("EAP-EDHOC: NEXT and CUR both rejected; both kept, retrying next session");
++        m_edhocFallbackDone = false;
++        m_edhocProvisioned = false;   // reload: NEXT first again
++    }
++    m_edhocRound = -1;
++    edhoc4_ctx_wipe(&m_edhocCtx);
++}
++
++void NasSm::receivePduSessionAuthenticationResult(const nas::PduSessionAuthenticationResult &msg)
++{
++    if (E4TimingOn())
++    {
++        // code: 3 EAP-Success, 4 EAP-Failure, 0 no EAP (relay error / timeout)
++        int code = (msg.eapMessage.has_value() && msg.eapMessage->eap) ? (int)msg.eapMessage->eap->code : 0;
++        char extra[16];
++        std::snprintf(extra, sizeof(extra), " code=%d", code);
++        E4T("ue_result_rx", msg.pduSessionId, 0, extra);
++    }
++    edhocOnResult(msg.eapMessage);
++
++    if (msg.eapMessage.has_value() && msg.eapMessage->eap)
++    {
++        m_logger->info("PDU Session Authentication Result with EAP type [%d] for PSI[%d]",
++                       (int)msg.eapMessage->eap->eapType, msg.pduSessionId);
++    }
++    else
++    {
++        m_logger->info("PDU Session Authentication Result received for PSI[%d]", msg.pduSessionId);
++    }
++}
++
+ void NasSm::receiveSmStatus(const nas::FiveGSmStatus &msg)
+ {
+     m_logger->err("SM Status received with cause [%s]", nas::utils::EnumToString(msg.smCause.value));
+diff --git a/src/ue/types.hpp b/src/ue/types.hpp
+index eff863e..26880c5 100644
+--- a/src/ue/types.hpp
++++ b/src/ue/types.hpp
+@@ -113,6 +113,12 @@ struct UeConfig
+     std::optional<std::string> tunName{};
+     std::optional<std::string> tunNetmask{};
+ 
++    /* secondaryAuth.identity: DN-specific identity of the EAP secondary
++     * authentication (EAP-Response/Identity, TS 33.501 11.1.2) */
++    std::optional<std::string> secondaryAuthIdentity{};
++    /* secondaryAuth.xwingNextKeygen: pregen (default) or inline */
++    std::optional<std::string> secondaryAuthNextKeygen{};
++
+     struct
+     {
+         bool mps{};

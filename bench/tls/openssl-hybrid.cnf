@@ -1,0 +1,41 @@
+#
+# openssl-hybrid.cnf — process-local OpenSSL config that activates
+# oqs-provider (alongside the default provider) and sets the TLS1.3
+# default group list to the hybrid X25519+ML-KEM-768 group, so that ANY
+# unmodified OpenSSL-based app (including FreeRADIUS's rlm_eap_tls, which
+# has no groups= config directive of its own) offers/accepts the hybrid
+# group by default.
+#
+# Usage: set before launching the process (bench/switch_tls_config.sh and
+# the harness scripts do this):
+#   OPENSSL_CONF=bench/tls/openssl-hybrid.cnf
+#   OPENSSL_MODULES=$PQC_TLS/oqs-provider-install/lib
+#   LD_LIBRARY_PATH=$PQC_TLS/openssl32-install/lib64:$PQC_TLS/liboqs-install/lib
+#
+openssl_conf = openssl_init
+
+[openssl_init]
+providers = provider_sect
+ssl_conf = ssl_module
+
+[provider_sect]
+default = default_sect
+oqsprovider = oqsprovider_sect
+
+[default_sect]
+activate = 1
+
+[oqsprovider_sect]
+activate = 1
+
+[ssl_module]
+system_default = system_default_sect
+
+[system_default_sect]
+Groups = X25519MLKEM768:x25519
+# OpenSSL's generic cert/security-level checks (ssl_security_default_callback)
+# don't recognize PQC signature algorithms (e.g. mldsa44) and treat them as
+# security-bits=0 ("ca md too weak" / cert-loading failures) unless the
+# default security level is relaxed. Level 0 disables these checks entirely
+# process-wide (this process only, via OPENSSL_CONF — not the system default).
+CipherString = DEFAULT:@SECLEVEL=0

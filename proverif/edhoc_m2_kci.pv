@@ -1,0 +1,172 @@
+(* =====================================================================
+ * edhoc_m2_kci.pv
+ * Variant : EAP-EDHOC method 2 (STAT-SIG, static-DH MAC / Ed25519), RFC 9528
+ * Setting : Key-Compromise Impersonation: victim's long-term keys leaked from the start (W1: UE, W2: DN)
+ * Model   : symbolic (Dolev-Yao), ProVerif 2.05
+ * Part of : ProVerif models for
+ *           "Role-Symmetric EAP-EDHOC with Hybrid Post-Quantum Cryptography
+ *            for 5G Secondary Authentication and Application-Server Access"
+ * Expected: all queries true
+ * ===================================================================== *)
+
+(* ---------------- Channel, types ---------------- *)
+free c : channel.
+
+type exponent.          (* X25519 scalar                              *)
+type G.                 (* X25519 group element                       *)
+type kemsk.             (* ML-KEM-768 decapsulation key               *)
+type kempk.             (* ML-KEM-768 encapsulation key               *)
+type edsk.              (* Ed25519 signing key                        *)
+type edpk.              (* Ed25519 verification key                   *)
+type mdsk.              (* ML-DSA-44 signing key                      *)
+type mdpk.              (* ML-DSA-44 verification key                 *)
+
+(* ---------------- X25519 (Diffie-Hellman) ---------------- *)
+const g : G [data].
+fun exp(G, exponent) : G.
+equation forall x:exponent, y:exponent; exp(exp(g, x), y) = exp(exp(g, y), x).
+fun G2b(G) : bitstring [data, typeConverter].
+
+(* ---------------- ML-KEM-768 (IND-CCA KEM) ----------------
+ * Encapsulation: the encapsulator picks a fresh seed s and sends
+ * kem_ct(pk, s); only the holder of the decapsulation key recovers s.
+ * The attacker can encapsulate to any public key with its own seeds. *)
+fun kempub(kemsk) : kempk.
+fun kem_ct(kempk, bitstring) : bitstring.
+reduc forall k:kemsk, s:bitstring; kem_dec(k, kem_ct(kempub(k), s)) = s.
+
+(* ---------------- Ed25519 (EUF-CMA, classical) ---------------- *)
+fun edpub(edsk) : edpk.
+fun edsign(bitstring, edsk) : bitstring.
+reduc forall m:bitstring, k:edsk; edverify(edpub(k), edsign(m, k)) = m.
+
+(* ---------------- ML-DSA-44 (EUF-CMA, post-quantum) ---------------- *)
+fun mdpub(mdsk) : mdpk.
+fun mdsign(bitstring, mdsk) : bitstring.
+reduc forall m:bitstring, k:mdsk; mdverify(mdpub(k), mdsign(m, k)) = m.
+
+(* ---------------- Hash, HKDF, AEAD ---------------- *)
+fun H(bitstring) : bitstring.
+fun extract(bitstring, bitstring) : bitstring.      (* HKDF-Extract(salt, ikm) *)
+fun expands(bitstring, bitstring) : bitstring.      (* HKDF-Expand(prk, info)  *)
+fun AEAD_enc(bitstring, bitstring) : bitstring.
+reduc forall k:bitstring, m:bitstring; AEAD_dec(k, AEAD_enc(k, m)) = m.
+
+(* ---------------- Quantum oracle (used only in *_quantum.pv) ----------------
+ * A quantum adversary solves discrete logarithms (Shor) and therefore
+ * recovers X25519 scalars and Ed25519 signing keys from public values.
+ * No oracle exists for ML-KEM-768 or ML-DSA-44. *)
+reduc forall x:exponent; qdlog(exp(g, x)) = x [private].
+reduc forall k:edsk; qed(edpub(k)) = k [private].
+
+(* ---------------- Constants ---------------- *)
+const W0, W1, W2 : bitstring.             (* world / epoch tags *)
+const SuitesI, CI, CR, ID_CREDR, EAD2, Len2, Len3, commit : bitstring.
+const M_0, M_1, M_2, M_3, M_4 : bitstring.
+const lbl_K2, lbl_K3, lbl_K4, lbl_MAC2, lbl_MAC3, lbl_out, lbl_MSK, lbl_EMSK : bitstring.
+const lbl_xw, lbl_hyb, lbl_shs, lbl_chs, lbl_scv, lbl_ccv, lbl_sfin, lbl_cfin, lbl_ms, lbl_sapp : bitstring.
+
+(* ---------------- Secrets under test ---------------- *)
+free ID_CREDI : bitstring [private].
+free app_data_UE, app_data_DN : bitstring [private].
+free MSK_test, EMSK_test, MSK_test2, EMSK_test2 : bitstring [private].
+
+(* ---------------- Events (first argument = world/epoch tag) ---------------- *)
+event UE_send_M1(bitstring, bitstring).
+event DN_send_M2(bitstring, bitstring, bitstring).
+event UE_recv_M2(bitstring, bitstring, bitstring).
+event UE_send_M3(bitstring, bitstring, bitstring).
+event DN_recv_M3(bitstring, bitstring, bitstring).
+event DN_send_M4(bitstring, bitstring, bitstring).
+event UE_recv_M4(bitstring, bitstring, bitstring).
+event UE_finish(bitstring, bitstring, bitstring).
+event DN_finish(bitstring, bitstring, bitstring).
+
+let QDH = ! in(c, y:G); out(c, qdlog(y)).
+let QED = ! in(c, p:edpk); out(c, qed(p)).
+
+(* ============================ QUERIES ============================ *)
+(* World W1: UE's long-term keys are known to the attacker from the start.
+ * KCI resistance for the UE requires that the DN is still authenticated to it. *)
+query x:bitstring, t:bitstring; inj-event(UE_recv_M2(W1, x, t)) ==> inj-event(DN_send_M2(W1, x, t)).   (* Q2: DN authenticated to UE *)
+(* World W2: DN's long-term keys are known to the attacker from the start.
+ * KCI resistance for the DN requires that the UE is still authenticated to it. *)
+query x:bitstring, t:bitstring; inj-event(DN_recv_M3(W2, x, t)) ==> inj-event(UE_send_M3(W2, x, t)).   (* Q3: UE authenticated to DN *)
+
+(* ============================ PROCESSES ========================== *)
+let UE(w:bitstring, i:exponent, GI:G, pkR:edpk) =
+  new x:exponent; let GX = exp(g, x) in
+  let Message1 = (M_2, SuitesI, GX, CI) in
+  event UE_send_M1(w, Message1);
+  out(c, Message1);
+  in(c, (GY:G, CT2:bitstring));
+  let TH2 = H((GY, H(Message1))) in
+  let PRK2e = extract(TH2, G2b(exp(GY, x))) in
+  let K2 = expands(PRK2e, (lbl_K2, TH2)) in
+  let PT2 = AEAD_dec(K2, CT2) in
+  let (=CR, =ID_CREDR, SoM2:bitstring) = PT2 in
+  let PRK3e2m = PRK2e in
+  let MAC2 = expands(PRK3e2m, (lbl_MAC2, TH2, ID_CREDR, pkR)) in
+  let v2 = edverify(pkR, SoM2) in
+  if v2 = (ID_CREDR, TH2, pkR, MAC2) then
+  event UE_recv_M2(w, SoM2, TH2);
+  let TH3 = H((TH2, PT2, pkR)) in
+  let PRK4e3m = extract(PRK3e2m, G2b(exp(GY, i))) in
+  let MAC3 = expands(PRK4e3m, (lbl_MAC3, TH3, ID_CREDI, GI)) in
+  let SoM3 = MAC3 in
+  let PT3 = (ID_CREDI, SoM3) in
+  let K3 = expands(PRK3e2m, (lbl_K3, TH3)) in
+  event UE_send_M3(w, SoM3, TH3);
+  out(c, AEAD_enc(K3, PT3));
+  let TH4 = H((TH3, PT3, GI)) in
+  let PRKout = expands(PRK4e3m, (lbl_out, TH4)) in
+  let MSK = expands(PRKout, lbl_MSK) in
+  let EMSK = expands(PRKout, lbl_EMSK) in
+  event UE_finish(w, MSK, EMSK);
+  out(c, AEAD_enc(MSK, app_data_UE));
+  out(c, AEAD_enc(MSK, MSK_test)).
+
+let DN(w:bitstring, skR:edsk, pkR:edpk, GI:G) =
+  in(c, Message1:bitstring);
+  let (=M_2, =SuitesI, GX:G, =CI) = Message1 in
+  new y:exponent; let GY = exp(g, y) in
+  let TH2 = H((GY, H(Message1))) in
+  let PRK2e = extract(TH2, G2b(exp(GX, y))) in
+  let K2 = expands(PRK2e, (lbl_K2, TH2)) in
+  let PRK3e2m = PRK2e in
+  let MAC2 = expands(PRK3e2m, (lbl_MAC2, TH2, ID_CREDR, pkR)) in
+  let SoM2 = edsign((ID_CREDR, TH2, pkR, MAC2), skR) in
+  let PT2 = (CR, ID_CREDR, SoM2) in
+  event DN_send_M2(w, SoM2, TH2);
+  out(c, (GY, AEAD_enc(K2, PT2)));
+  in(c, CT3:bitstring);
+  let TH3 = H((TH2, PT2, pkR)) in
+  let K3 = expands(PRK3e2m, (lbl_K3, TH3)) in
+  let PT3 = AEAD_dec(K3, CT3) in
+  let (=ID_CREDI, SoM3:bitstring) = PT3 in
+  let PRK4e3m = extract(PRK3e2m, G2b(exp(GI, y))) in
+  let MAC3 = expands(PRK4e3m, (lbl_MAC3, TH3, ID_CREDI, GI)) in
+  if SoM3 = MAC3 then
+  event DN_recv_M3(w, SoM3, TH3);
+  let TH4 = H((TH3, PT3, GI)) in
+  let PRKout = expands(PRK4e3m, (lbl_out, TH4)) in
+  let MSK = expands(PRKout, lbl_MSK) in
+  let EMSK = expands(PRKout, lbl_EMSK) in
+  event DN_finish(w, MSK, EMSK);
+  out(c, AEAD_enc(MSK, app_data_DN));
+  out(c, AEAD_enc(EMSK, EMSK_test)).
+
+(* ============================== MAIN ============================= *)
+process
+  new i1:exponent; let GI1 = exp(g, i1) in out(c, GI1);
+  new skR1:edsk; let pkR1 = edpub(skR1) in out(c, pkR1);
+  new i2:exponent; let GI2 = exp(g, i2) in out(c, GI2);
+  new skR2:edsk; let pkR2 = edpub(skR2) in out(c, pkR2);
+  out(c, i1);
+  out(c, skR2);
+  (
+      ( ! UE(W1, i1, GI1, pkR1) )
+    | ( ! DN(W1, skR1, pkR1, GI1) )
+    | ( ! UE(W2, i2, GI2, pkR2) )
+    | ( ! DN(W2, skR2, pkR2, GI2) )
+  )

@@ -1,0 +1,36 @@
+# upstream trees fetched by */apply.sh
+freeradius/freeradius-server/
+ueransim/UERANSIM/
+open5gs/open5gs/
+third_party/pqc-tls/
+# build output
+*.o
+*.a
+*.so
+edhoc/edhoc4_selftest
+edhoc/edhoc4_keygen
+edhoc/edhoc4_dbtest
+edhoc/edhoc4_test_key_pool
+edhoc/edhoc4_inline_identity
+edhoc/edhoc4_xwing_kat
+edhoc/edhoc03_selftest
+edhoc/edhoc03_keygen
+edhoc/inline_identity.out
+edhoc/dbtest.tmp/
+bench/crypto_bench
+bench/interop_vec
+bench/m4_inproc_bench
+bench/e2e_radius_bench
+bench/e2e_radius_tamper
+bench/eap_tls_bench
+bench/eap_tls_hybrid_bench
+bootstrap/libbootstrap.a
+bootstrap/bootstrap_selftest
+__pycache__/
+# generated test certificates and ProVerif runs
+bench/tls/certs-classic/
+bench/tls/certs-pqc/
+proverif/results/runs/
+notebook/output/
+notebook/*.png
+figures/rendered/

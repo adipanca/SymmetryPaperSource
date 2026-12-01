@@ -1,0 +1,586 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<mxfile host="app.diagrams.net" pages="7">
+  <diagram name="Proposed protocol" id="v5page">
+    <mxGraphModel dx="6704" dy="4992" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0" adaptiveColors="none">
+      <root>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-0" />
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-1" parent="v4-7Pt2ibclDifcsB5aAMtm-0" />
+        <mxCell id="v4-z8yuo7Fk02-dqpElgXCn-3" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=none;dashed=1;html=1;rounded=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fontSize=20;strokeWidth=4;" target="v4-7Pt2ibclDifcsB5aAMtm-17" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="-230" y="6756.0" as="sourcePoint" />
+            <mxPoint x="-206" y="-2100" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-2" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=45;" value="&lt;font style=&quot;font-weight: normal; font-size: 70px;&quot;&gt;UE&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-weight: normal; font-size: 70px;&quot;&gt;(EAP Client)&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="140" width="393" x="-403" y="-2240" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-5" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=45;" value="&lt;font style=&quot;font-weight: normal; font-size: 70px;&quot;&gt;SMF&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-weight: normal; font-size: 70px;&quot;&gt;(Authenticator)&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="144" width="490" x="1000" y="-2240" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-6" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=45;" value="&lt;font style=&quot;font-weight: normal; font-size: 70px;&quot;&gt;UPF&lt;/font&gt;" vertex="1">
+          <mxGeometry height="134" width="230" x="1960" y="-2240" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-8" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=45;" value="&lt;font style=&quot;font-weight: normal; font-size: 70px;&quot;&gt;DN-AAA&lt;/font&gt;&lt;div&gt;&lt;font style=&quot;font-weight: normal; font-size: 70px;&quot;&gt;(EAP Server)&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="134" width="430" x="3240" y="-2230" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-9" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" source="v4-7Pt2ibclDifcsB5aAMtm-17" style="endArrow=none;dashed=1;html=1;rounded=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fontSize=20;strokeWidth=4;" target="v4-7Pt2ibclDifcsB5aAMtm-2" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="-230" y="6756.0" as="sourcePoint" />
+            <mxPoint x="-223" y="-1664" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-12" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=none;dashed=1;html=1;rounded=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fontSize=20;strokeWidth=4;" target="v4-7Pt2ibclDifcsB5aAMtm-5" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="1255" y="6756.0" as="sourcePoint" />
+            <mxPoint x="1242" y="-1656" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-13" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=none;dashed=1;html=1;rounded=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fontSize=20;strokeWidth=4;" target="v4-7Pt2ibclDifcsB5aAMtm-6" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="2075" y="6756.0" as="sourcePoint" />
+            <mxPoint x="2075" y="-1666" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-15" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=none;dashed=1;html=1;rounded=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;fontSize=20;strokeWidth=4;" target="v4-7Pt2ibclDifcsB5aAMtm-8" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="3455" y="6756.0" as="sourcePoint" />
+            <mxPoint x="3460" y="-1626" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-16" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;" value="&lt;font style=&quot;font-size: 70px;&quot;&gt;&lt;font style=&quot;&quot;&gt;Longterm&lt;/font&gt;&lt;font style=&quot;font-weight: normal;&quot;&gt;&amp;nbsp;X-WING (pk&lt;sub style=&quot;&quot;&gt;A&lt;/sub&gt;, sk&lt;sub style=&quot;&quot;&gt;A&lt;/sub&gt;)&lt;/font&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="960" x="-630" y="-2042" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-18" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=classic;html=1;rounded=0;fontColor=#FFFFFF;strokeWidth=6;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="-200" y="-708.0" as="sourcePoint" />
+            <mxPoint x="1240" y="-708.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-19" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="text;whiteSpace=wrap;html=1;fontSize=45;" value="&lt;font style=&quot;font-size: 70px;&quot;&gt;1. EAP Response (Message1)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="1300" x="60" y="-790.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-20" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=classic;html=1;rounded=0;fontColor=#FFFFFF;strokeWidth=6;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="1270" y="-708.0" as="sourcePoint" />
+            <mxPoint x="3440" y="-708.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-21" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="text;whiteSpace=wrap;html=1;fontSize=45;align=center;" value="&lt;font style=&quot;font-size: 70px;&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;&lt;font style=&quot;&quot;&gt;2. Access Challenge EAP Response&amp;nbsp;&amp;nbsp;&lt;/font&gt;&lt;/span&gt;&lt;span style=&quot;color: light-dark(rgb(0, 0, 0), rgb(237, 237, 237)); background-color: transparent;&quot;&gt;(Message1)&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="1877.5" x="1640" y="-799.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-22" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;verticalAlign=top;spacingTop=10;" value="&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Parse&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(KeyID&lt;sub&gt;B&lt;/sub&gt;, ct&lt;sub&gt;B&lt;/sub&gt;, AEAD.Enc(K&lt;sub&gt;1&lt;/sub&gt;,  Plaintext1)) = Message1&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Retrieve&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(sk&lt;sub&gt;B&lt;/sub&gt;, pk&lt;sub&gt;B&lt;/sub&gt;, pk&lt;sub&gt;A&lt;/sub&gt;, VK&lt;sub&gt;I&lt;/sub&gt;) with KeyID&lt;sub&gt;B&lt;/sub&gt;&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;ss&lt;sub&gt;B&lt;/sub&gt; = X-WING.Decaps(ct&lt;sub&gt;B&lt;/sub&gt;, sk&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;TH&lt;sub&gt;1&lt;/sub&gt; = H(KeyID&lt;sub&gt;B&lt;/sub&gt;, ct&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;PRK&lt;sub&gt;1e&lt;/sub&gt; = HKDF-Extract(TH&lt;sub&gt;1&lt;/sub&gt;, ss&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;K&lt;sub&gt;1&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;1e&lt;/sub&gt;, TH&lt;sub&gt;1&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Parse&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(Method, Suites&lt;sub&gt;I&lt;/sub&gt;, KeyID&lt;sub&gt;B&lt;/sub&gt;, ID_CRED&lt;sub&gt;I&lt;/sub&gt;, C&lt;sub&gt;I&lt;/sub&gt;, EAD&lt;sub&gt;1&lt;/sub&gt;) = AEAD.Dec(K&lt;sub&gt;1&lt;/sub&gt;,  AEAD.Enc(K&lt;sub&gt;1&lt;/sub&gt;, Plaintext1))&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Check&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;ID_CRED&lt;sub&gt;I&lt;/sub&gt; matches the record of KeyID&lt;sub&gt;B&lt;/sub&gt;&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Check&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;KeyID&lt;sub&gt;B&lt;/sub&gt; in Plaintext1 = KeyID&lt;sub&gt;B&lt;/sub&gt; in Message1&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Generate&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(Nsk&lt;sub&gt;B&lt;/sub&gt;, Npk&lt;sub&gt;B&lt;/sub&gt;) = X-WING.KeyGen()&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Set&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;EAD&lt;sub&gt;2&lt;/sub&gt; = Npk&lt;sub&gt;B&lt;/sub&gt;&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(ss&lt;sub&gt;A&lt;/sub&gt;, ct&lt;sub&gt;A&lt;/sub&gt;) = X-WING.Encaps(pk&lt;sub&gt;A&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;TH&lt;sub&gt;2&lt;/sub&gt; = H(H(Message1), ct&lt;sub&gt;A&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;PRK&lt;sub&gt;2e&lt;/sub&gt; = HKDF-Extract(TH&lt;sub&gt;2&lt;/sub&gt;, ss&lt;sub&gt;A&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;K&lt;sub&gt;2&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;2e&lt;/sub&gt;, TH&lt;sub&gt;2&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;PRK&lt;sub&gt;3e2m&lt;/sub&gt; = HKDF-Extract(PRK&lt;sub&gt;2e&lt;/sub&gt;, ss&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;MAC&lt;sub&gt;2&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;3e2m&lt;/sub&gt;, TH&lt;sub&gt;2&lt;/sub&gt;, ID_CRED&lt;sub&gt;R&lt;/sub&gt;, EAD&lt;sub&gt;2&lt;/sub&gt;, Len&lt;sub&gt;2&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Sign&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;σ&lt;sub&gt;R&lt;/sub&gt; = ML-DSA.Sign(sk&lt;sub&gt;SIG,R&lt;/sub&gt;, TH&lt;sub&gt;2&lt;/sub&gt; ‖ ID_CRED&lt;sub&gt;R&lt;/sub&gt; ‖ MAC&lt;sub&gt;2&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Set&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;Plaintext2 = (C&lt;sub&gt;R&lt;/sub&gt;, ID_CRED&lt;sub&gt;R&lt;/sub&gt;, VK&lt;sub&gt;R&lt;/sub&gt;, EAD&lt;sub&gt;2&lt;/sub&gt;, MAC&lt;sub&gt;2&lt;/sub&gt;, σ&lt;sub&gt;R&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Set&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;Message2 = (ct&lt;sub&gt;A&lt;/sub&gt;, AEAD.Enc(K&lt;sub&gt;2&lt;/sub&gt;, Plaintext2))&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;TH&lt;sub&gt;3&lt;/sub&gt; = H(TH&lt;sub&gt;2&lt;/sub&gt;, Plaintext2)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="2274.0" width="3607.6" x="2160.5" y="-664.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-23" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=classic;html=1;rounded=0;fontColor=#FFFFFF;strokeWidth=6;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="3453" y="1718.0" as="sourcePoint" />
+            <mxPoint x="1260" y="1718.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-24" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="text;whiteSpace=wrap;html=1;align=center;" value="&lt;font style=&quot;font-size: 70px;&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;&lt;font style=&quot;&quot;&gt;3. Access Challenge EAP Response&amp;nbsp;&amp;nbsp;&lt;/font&gt;&lt;/span&gt;&lt;span style=&quot;color: light-dark(rgb(0, 0, 0), rgb(237, 237, 237)); background-color: transparent;&quot;&gt;(Message2)&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="62" width="1560" x="1310" y="1628.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-25" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=classic;html=1;rounded=0;fontColor=#FFFFFF;strokeWidth=6;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="1235" y="1718.0" as="sourcePoint" />
+            <mxPoint x="-200" y="1718.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-26" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;&lt;font style=&quot;font-size: 70px;&quot;&gt;4. EAP Request (Message2)&lt;/font&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="50" width="910" x="130" y="1628.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-28" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=classic;html=1;rounded=0;fontColor=#FFFFFF;strokeWidth=6;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="-205" y="3693.0" as="sourcePoint" />
+            <mxPoint x="1255" y="3693.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-29" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;&lt;font style=&quot;font-size: 70px;&quot;&gt;5. EAP Response (Message3)&lt;/font&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="50" width="950" x="210" y="3613.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-27" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;verticalAlign=top;spacingTop=10;" value="&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Parse&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(ct&lt;sub&gt;A&lt;/sub&gt;, AEAD.Enc(K&lt;sub&gt;2&lt;/sub&gt;, Plaintext2)) = Message2&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;ss&lt;sub&gt;A&lt;/sub&gt; = X-WING.Decaps(ct&lt;sub&gt;A&lt;/sub&gt;, sk&lt;sub&gt;A&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;TH&lt;sub&gt;2&lt;/sub&gt; = H(H(Message1), ct&lt;sub&gt;A&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;PRK&lt;sub&gt;2e&lt;/sub&gt; = HKDF-Extract(TH&lt;sub&gt;2&lt;/sub&gt;, ss&lt;sub&gt;A&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;K&lt;sub&gt;2&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;2e&lt;/sub&gt;, TH&lt;sub&gt;2&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Parse&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(C&lt;sub&gt;R&lt;/sub&gt;, ID_CRED&lt;sub&gt;R&lt;/sub&gt;, VK&lt;sub&gt;R&lt;/sub&gt;, EAD&lt;sub&gt;2&lt;/sub&gt;, MAC&lt;sub&gt;2&lt;/sub&gt;, σ&lt;sub&gt;R&lt;/sub&gt;) = AEAD.Dec(K&lt;sub&gt;2&lt;/sub&gt;, AEAD.Enc(K&lt;sub&gt;2&lt;/sub&gt;, Plaintext2))&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;PRK&lt;sub&gt;3e2m&lt;/sub&gt; = HKDF-Extract(PRK&lt;sub&gt;2e&lt;/sub&gt;, ss&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Verify&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;MAC&lt;sub&gt;2&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;3e2m&lt;/sub&gt;, TH&lt;sub&gt;2&lt;/sub&gt;, ID_CRED&lt;sub&gt;R&lt;/sub&gt;, EAD&lt;sub&gt;2&lt;/sub&gt;, Len&lt;sub&gt;2&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Verify&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;ML-DSA.Verify(VK&lt;sub&gt;R&lt;/sub&gt;, TH&lt;sub&gt;2&lt;/sub&gt; ‖ ID_CRED&lt;sub&gt;R&lt;/sub&gt; ‖ MAC&lt;sub&gt;2&lt;/sub&gt;, σ&lt;sub&gt;R&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;TH&lt;sub&gt;3&lt;/sub&gt; = H(TH&lt;sub&gt;2&lt;/sub&gt;, Plaintext2)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;PRK&lt;sub&gt;4e3m&lt;/sub&gt; = PRK&lt;sub&gt;3e2m&lt;/sub&gt;&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;MAC&lt;sub&gt;3&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;4e3m&lt;/sub&gt;, TH&lt;sub&gt;3&lt;/sub&gt;, ID_CRED&lt;sub&gt;I&lt;/sub&gt;, Len&lt;sub&gt;3&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Sign&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;σ&lt;sub&gt;I&lt;/sub&gt; = ML-DSA.Sign(sk&lt;sub&gt;SIG,I&lt;/sub&gt;, TH&lt;sub&gt;3&lt;/sub&gt; ‖ ID_CRED&lt;sub&gt;I&lt;/sub&gt; ‖ MAC&lt;sub&gt;3&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;K&lt;sub&gt;3&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;3e2m&lt;/sub&gt;, TH&lt;sub&gt;3&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Set&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;Plaintext3 = (MAC&lt;sub&gt;3&lt;/sub&gt;, VK&lt;sub&gt;I&lt;/sub&gt;, σ&lt;sub&gt;I&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Set&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;Message3 = AEAD.Enc(K&lt;sub&gt;3&lt;/sub&gt;, Plaintext3)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;TH&lt;sub&gt;4&lt;/sub&gt; = H(TH&lt;sub&gt;3&lt;/sub&gt;, Plaintext3)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="1858.0" width="3193" x="-1340" y="1744.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-30" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=classic;html=1;rounded=0;fontColor=#FFFFFF;strokeWidth=6;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="1270" y="3693.0" as="sourcePoint" />
+            <mxPoint x="3450" y="3693.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-31" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;&lt;font style=&quot;font-size: 70px;&quot;&gt;6. EAP Response (Message3)&lt;/font&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="50" width="970" x="2150" y="3613.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-32" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;verticalAlign=top;spacingTop=10;" value="&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;K&lt;sub&gt;3&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;3e2m&lt;/sub&gt;, TH&lt;sub&gt;3&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Parse&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(MAC&lt;sub&gt;3&lt;/sub&gt;, VK&lt;sub&gt;I&lt;/sub&gt;, σ&lt;sub&gt;I&lt;/sub&gt;) = AEAD.Dec(K&lt;sub&gt;3&lt;/sub&gt;, Message3)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;TH&lt;sub&gt;4&lt;/sub&gt; = H(TH&lt;sub&gt;3&lt;/sub&gt;, Plaintext3)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;PRK&lt;sub&gt;4e3m&lt;/sub&gt; = PRK&lt;sub&gt;3e2m&lt;/sub&gt;&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Verify&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;MAC&lt;sub&gt;3&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;4e3m&lt;/sub&gt;, TH&lt;sub&gt;3&lt;/sub&gt;, ID_CRED&lt;sub&gt;I&lt;/sub&gt;, Len&lt;sub&gt;3&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Verify&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;ML-DSA.Verify(VK&lt;sub&gt;I&lt;/sub&gt;, TH&lt;sub&gt;3&lt;/sub&gt; ‖ ID_CRED&lt;sub&gt;I&lt;/sub&gt; ‖ MAC&lt;sub&gt;3&lt;/sub&gt;, σ&lt;sub&gt;I&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;PRK&lt;sub&gt;out&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;4e3m&lt;/sub&gt;, TH&lt;sub&gt;4&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;AK = HKDF-Expand(PRK&lt;sub&gt;out&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Update&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;pk&lt;sub&gt;A&lt;/sub&gt; = EAD&lt;sub&gt;1&lt;/sub&gt;&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Update&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(pk&lt;sub&gt;B&lt;/sub&gt;, sk&lt;sub&gt;B&lt;/sub&gt;) = (Npk&lt;sub&gt;B&lt;/sub&gt;, Nsk&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Update&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;Lookup index: KeyID&lt;sub&gt;B&lt;/sub&gt; = H(Npk&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Erase&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;old sk&lt;sub&gt;B&lt;/sub&gt;&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Set&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;Plaintext4 = EAD&lt;sub&gt;4&lt;/sub&gt; (empty)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;K&lt;sub&gt;4&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;4e3m&lt;/sub&gt;, TH&lt;sub&gt;4&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Set&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;Message4 = AEAD.Enc(K&lt;sub&gt;4&lt;/sub&gt;, Plaintext4)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;MSK = EDHOC_Exporter(PRK&lt;sub&gt;out&lt;/sub&gt;, &quot;MSK&quot;, 64)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;EMSK = EDHOC_Exporter(PRK&lt;sub&gt;out&lt;/sub&gt;, &quot;EMSK&quot;, 64)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="1858" width="2559.5" x="2160.5" y="3737.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-33" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=classic;html=1;rounded=0;fontColor=#FFFFFF;strokeWidth=6;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="3445" y="5688.0" as="sourcePoint" />
+            <mxPoint x="1267" y="5688.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-34" edge="1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="endArrow=classic;html=1;rounded=0;fontColor=#FFFFFF;strokeWidth=6;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="1247" y="5688.0" as="sourcePoint" />
+            <mxPoint x="-213" y="5688.0" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-35" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;text-align: center;&quot;&gt;&lt;font style=&quot;font-size: 70px;&quot;&gt;7. EAP Success / Failed (Message4)&lt;/font&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="50" width="1150" x="1640" y="5604.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-36" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: normal; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;&lt;font style=&quot;font-size: 70px;&quot;&gt;8. EAP Success / Failed (Message4)&lt;/font&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="50" width="1170" x="20" y="5600.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-38" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;verticalAlign=top;spacingTop=10;" value="&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;K&lt;sub&gt;4&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;4e3m&lt;/sub&gt;, TH&lt;sub&gt;4&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Parse&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(EAD&lt;sub&gt;4&lt;/sub&gt;) = AEAD.Dec(K&lt;sub&gt;4&lt;/sub&gt;, Message4)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Update&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;pk&lt;sub&gt;B&lt;/sub&gt; = EAD&lt;sub&gt;2&lt;/sub&gt;&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Update&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(pk&lt;sub&gt;A&lt;/sub&gt;, sk&lt;sub&gt;A&lt;/sub&gt;) = (Npk&lt;sub&gt;A&lt;/sub&gt;, Nsk&lt;sub&gt;A&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Erase&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;old sk&lt;sub&gt;A&lt;/sub&gt;&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;PRK&lt;sub&gt;out&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;4e3m&lt;/sub&gt;, TH&lt;sub&gt;4&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;AK = HKDF-Expand(PRK&lt;sub&gt;out&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;MSK = EDHOC_Exporter(PRK&lt;sub&gt;out&lt;/sub&gt;, &quot;MSK&quot;, 64)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;EMSK = EDHOC_Exporter(PRK&lt;sub&gt;out&lt;/sub&gt;, &quot;EMSK&quot;, 64)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="1026" width="2122.9" x="-1141.5" y="5730.0" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-43" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;" value="&lt;font style=&quot;font-size: 70px;&quot;&gt;&lt;font style=&quot;&quot;&gt;Longterm&lt;/font&gt;&lt;font style=&quot;font-weight: normal;&quot;&gt;&amp;nbsp;X-WING (pk&lt;sub style=&quot;&quot;&gt;B&lt;/sub&gt;, sk&lt;sub style=&quot;&quot;&gt;B&lt;/sub&gt;)&lt;/font&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="940" x="2990" y="-2044" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-z8yuo7Fk02-dqpElgXCn-1" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;" value="&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;font style=&quot;font-size: 70px;&quot;&gt;Longterm &lt;span style=&quot;font-weight: 400;&quot;&gt;ML-DSA-44 (VK&lt;/span&gt;&lt;sub style=&quot;font-weight: 400;&quot;&gt;I&lt;/sub&gt;&lt;span style=&quot;font-weight: 400;&quot;&gt;, sk&lt;/span&gt;&lt;sub style=&quot;font-weight: 400;&quot;&gt;SIG,I&lt;/sub&gt;&lt;span style=&quot;font-weight: 400;&quot;&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="80" width="1260" x="-760" y="-1943" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-z8yuo7Fk02-dqpElgXCn-2" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;" value="&lt;font style=&quot;font-size: 70px; color: rgb(0, 0, 0);&quot;&gt;Longterm &lt;span style=&quot;font-weight: 400;&quot;&gt;ML-DSA-44 (VK&lt;/span&gt;&lt;sub style=&quot;font-weight: 400;&quot;&gt;R&lt;/sub&gt;&lt;span style=&quot;font-weight: 400;&quot;&gt;, sk&lt;/span&gt;&lt;sub style=&quot;font-weight: 400;&quot;&gt;SIG,R&lt;/sub&gt;&lt;span style=&quot;font-weight: 400;&quot;&gt;)&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="80" width="1370" x="2780" y="-1943" as="geometry" />
+        </mxCell>
+        <mxCell id="v4-7Pt2ibclDifcsB5aAMtm-17" parent="v4-7Pt2ibclDifcsB5aAMtm-1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=12;align=left;verticalAlign=top;spacingTop=10;" value="&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Generate&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(Nsk&lt;sub&gt;A&lt;/sub&gt;, Npk&lt;sub&gt;A&lt;/sub&gt;) = X-WING.KeyGen()&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Set&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;EAD&lt;sub&gt;1&lt;/sub&gt; = Npk&lt;sub&gt;A&lt;/sub&gt;&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;(ss&lt;sub&gt;B&lt;/sub&gt;, ct&lt;sub&gt;B&lt;/sub&gt;) = X-WING.Encaps(pk&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;KeyID&lt;sub&gt;B&lt;/sub&gt; = H(pk&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Set&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;Plaintext1 = (Method, Suites&lt;sub&gt;I&lt;/sub&gt;, KeyID&lt;sub&gt;B&lt;/sub&gt;, ID_CRED&lt;sub&gt;I&lt;/sub&gt;, C&lt;sub&gt;I&lt;/sub&gt;, EAD&lt;sub&gt;1&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;TH&lt;sub&gt;1&lt;/sub&gt; = H(KeyID&lt;sub&gt;B&lt;/sub&gt;, ct&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;PRK&lt;sub&gt;1e&lt;/sub&gt; = HKDF-Extract(TH&lt;sub&gt;1&lt;/sub&gt;, ss&lt;sub&gt;B&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Compute&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;K&lt;sub&gt;1&lt;/sub&gt; = HKDF-Expand(PRK&lt;sub&gt;1e&lt;/sub&gt;, TH&lt;sub&gt;1&lt;/sub&gt;)&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;&lt;div&gt;&lt;font style=&quot;font-size: 75px;&quot;&gt;&amp;nbsp;Set&amp;nbsp;&lt;span style=&quot;font-weight: normal;&quot;&gt;Message1 = (KeyID&lt;sub&gt;B&lt;/sub&gt;, ct&lt;sub&gt;B&lt;/sub&gt;, AEAD.Enc(K&lt;sub&gt;1&lt;/sub&gt;, Plaintext1))&lt;/span&gt;&lt;/font&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="1026.0" width="2286.9" x="-1338.5" y="-1825" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="dXhuIet-DWwwyLDKVPDv" name="Testbed Architecture">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="CiUxNb8t559f1fHXKjQf-38" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#14213D;strokeWidth=2;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=16;" value="UERANSIM 3.2.7" vertex="1">
+          <mxGeometry height="430" width="340" x="20" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-39" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#14213D;strokeWidth=2;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=16;" value="Open5GS 2.7.2 (5G core)" vertex="1">
+          <mxGeometry height="430" width="660" x="380" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-40" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#14213D;strokeWidth=2;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=16;" value="FreeRADIUS 3.2.6 (DN-AAA)" vertex="1">
+          <mxGeometry height="430" width="340" x="1060" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-41" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#14213D;strokeWidth=2;dashed=0;verticalAlign=top;align=left;spacingLeft=10;spacingTop=4;fontStyle=1;fontSize=16;" value="Application Server" vertex="1">
+          <mxGeometry height="430" width="260" x="1420" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-42" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FCE3CF;strokeColor=#B5570F;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;nr-ue: EDHOC initiator&lt;/b&gt;&lt;br&gt;• PDU Session Authentication Command/Complete&lt;br&gt;• DN-specific EAP identity&lt;br&gt;• EAP-EDHOC Message1–4, result in Accept/Reject&lt;br&gt;• key rotation: NEXT, promotion, fallback&lt;/div&gt;" vertex="1">
+          <mxGeometry height="250" width="310" x="35" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-43" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FCE3CF;strokeColor=#B5570F;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;nr-gnb&lt;/b&gt;&lt;br&gt;• SCTP_NODELAY on NGAP&lt;/div&gt;" vertex="1">
+          <mxGeometry height="70" width="310" x="35" y="360" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-44" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FCE3CF;strokeColor=#B5570F;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;AMF&lt;/b&gt;&lt;br&gt;• forwards PDU Session Authentication Command as DL NAS Transport&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="280" x="395" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-45" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#EEEEEE;strokeColor=#9A9A9A;fontColor=#555555;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;AUSF, UDM, UDR, NSSF, NRF, PCF, SCP, BSF&lt;/b&gt;&lt;br&gt;unchanged&lt;/div&gt;" vertex="1">
+          <mxGeometry height="200" width="280" x="395" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-46" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FCE3CF;strokeColor=#B5570F;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;SMF: EAP authenticator&lt;/b&gt;&lt;br&gt;• secondary auth inside PDU session establishment (TS 23.502 4.3.2.2.1)&lt;br&gt;• EAP-Success in Accept, EAP-Failure in Reject #29&lt;br&gt;• non-blocking EAP relay (new)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="200" width="305" x="720" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-47" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FCE3CF;strokeColor=#B5570F;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;UPF: RADIUS client (new)&lt;/b&gt;&lt;br&gt;• EAP-Message over RADIUS (RFC 3579), persistent socket&lt;/div&gt;" vertex="1">
+          <mxGeometry height="130" width="305" x="720" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-48" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#1F5FA8;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;rlm_eap_edhoc (new)&lt;/b&gt;&lt;br&gt;• EDHOC responder, methods 0–4&lt;br&gt;• per-UE record, commit before Message4&lt;br&gt;• MSK/EMSK export&lt;/div&gt;" vertex="1">
+          <mxGeometry height="190" width="310" x="1075" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-49" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#1F5FA8;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;Per-UE key database (new)&lt;/b&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="55" width="310" x="1075" y="265" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-50" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#EEEEEE;strokeColor=#9A9A9A;fontColor=#555555;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;rlm_eap_tls&lt;/b&gt;&lt;br&gt;unchanged (EAP-TLS baselines)&lt;/div&gt;" vertex="1">
+          <mxGeometry height="95" width="310" x="1075" y="335" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-51" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#1F5FA8;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;EMSK bootstrapping (new)&lt;/b&gt;&lt;br&gt;• EMSK → DSRK&lt;br&gt;• OSCORE context&lt;/div&gt;" vertex="1">
+          <mxGeometry height="160" width="230" x="1435" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-52" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#1F5FA8;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;Shared EDHOC library (new)&lt;/b&gt;&lt;br&gt;X-Wing (X25519 + ML-KEM-768), ML-DSA-44, key rotation, CUR/NEXT key record; methods 0–3&lt;br&gt;linked into nr-ue, rlm_eap_edhoc, and the benchmark client&lt;/div&gt;" vertex="1">
+          <mxGeometry height="110" width="1020" x="20" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-53" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#1F5FA8;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;spacingRight=6;fontSize=17;" value="&lt;div style=&quot;text-align:left&quot;&gt;&lt;b style=&quot;font-size:19px&quot;&gt;Benchmark harness (new)&lt;/b&gt;&lt;br&gt;RADIUS benchmark client: methods 0–4, EAP-TLS Classic / Hybrid PQC&lt;br&gt;full-path timing and recovery tests&lt;/div&gt;" vertex="1">
+          <mxGeometry height="110" width="620" x="1060" y="500" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-54" edge="1" parent="1" source="CiUxNb8t559f1fHXKjQf-42" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;endArrow=block;startArrow=block;endFill=1;startFill=1;" target="CiUxNb8t559f1fHXKjQf-43" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-55" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;html=1;align=center;fontSize=14;fontStyle=2;" value="Uu (RRC/NAS)" vertex="1">
+          <mxGeometry height="18" width="120" x="200" y="322" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-56" edge="1" parent="1" source="CiUxNb8t559f1fHXKjQf-43" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;endArrow=block;startArrow=block;endFill=1;startFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="CiUxNb8t559f1fHXKjQf-44" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="368" y="395" />
+              <mxPoint x="368" y="135" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-57" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;html=1;align=center;fontSize=14;fontStyle=2;" value="" vertex="1">
+          <mxGeometry height="18" width="170" x="270" y="436" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-58" edge="1" parent="1" source="CiUxNb8t559f1fHXKjQf-44" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;endArrow=block;startArrow=block;endFill=1;startFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.375;" target="CiUxNb8t559f1fHXKjQf-46" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-59" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;html=1;align=center;fontSize=14;fontStyle=2;" value="N11" vertex="1">
+          <mxGeometry height="18" width="40" x="677" y="96" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-60" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;html=1;align=center;fontSize=14;fontStyle=2;" value="SBI" vertex="1">
+          <mxGeometry height="18" width="40" x="677" y="112" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-61" edge="1" parent="1" source="CiUxNb8t559f1fHXKjQf-46" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;endArrow=block;startArrow=block;endFill=1;startFill=1;" target="CiUxNb8t559f1fHXKjQf-47" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-62" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;html=1;align=center;fontSize=14;fontStyle=2;" value="local relay, UDP 3870" vertex="1">
+          <mxGeometry height="18" width="150" x="875" y="268" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-63" edge="1" parent="1" source="CiUxNb8t559f1fHXKjQf-47" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;endArrow=block;startArrow=block;endFill=1;startFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="CiUxNb8t559f1fHXKjQf-48" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1050" y="365" />
+              <mxPoint x="1050" y="155" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-64" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;html=1;align=center;fontSize=14;fontStyle=2;rotation=-90;" value="RADIUS, UDP 1812" vertex="1">
+          <mxGeometry height="18" width="140" x="966" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-65" edge="1" parent="1" source="CiUxNb8t559f1fHXKjQf-48" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;endArrow=block;startArrow=block;endFill=1;startFill=1;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" target="CiUxNb8t559f1fHXKjQf-51" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1418" y="117" />
+              <mxPoint x="1418" y="140" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-66" edge="1" parent="1" source="CiUxNb8t559f1fHXKjQf-53" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;fontSize=11;labelBackgroundColor=#FFFFFF;strokeWidth=2;endArrow=block;startArrow=block;endFill=1;startFill=1;dashed=1;strokeColor=#1F5FA8;exitX=0.3;exitY=0;entryX=0.7;entryY=1;" target="CiUxNb8t559f1fHXKjQf-40" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-67" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;html=1;align=center;fontSize=14;fontStyle=2;" value="RADIUS 1812 (timing runs)" vertex="1">
+          <mxGeometry height="18" width="260" x="1305" y="462" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-68" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;html=1;align=center;fontSize=14;fontStyle=2;rotation=-90;" value="N2 NGAP (N1 SM NAS)" vertex="1">
+          <mxGeometry height="18" width="160" x="290" y="250" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-69" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#FCE3CF;strokeColor=#B5570F;" value="" vertex="1">
+          <mxGeometry height="20" width="30" x="20" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-70" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;align=left;fontSize=15;" value="modified upstream code" vertex="1">
+          <mxGeometry height="20" width="260" x="55" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-71" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#DCEBFA;strokeColor=#1F5FA8;" value="" vertex="1">
+          <mxGeometry height="20" width="30" x="330" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-72" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;align=left;fontSize=15;" value="new component" vertex="1">
+          <mxGeometry height="20" width="200" x="365" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-73" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=#EEEEEE;strokeColor=#9A9A9A;fontColor=#555555;" value="" vertex="1">
+          <mxGeometry height="20" width="30" x="580" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="CiUxNb8t559f1fHXKjQf-74" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;text;align=left;fontSize=15;" value="unchanged" vertex="1">
+          <mxGeometry height="20" width="200" x="615" y="630" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Phase 2 Secondary Authentication" id="XTlhButeWVwSP_2keoG6">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-124" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;UE&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="320" x="160" y="3590" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-125" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;DN-AAA / AAA Server&lt;br&gt;(FreeRADIUS)&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="320" x="645" y="3590" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-126" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;" value="Application Server (AS)&lt;br&gt;&lt;span style=&quot;font-weight:normal;font-size:11px;&quot;&gt;(same trust domain as AAA)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="40" width="370" x="1080" y="3590" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-141" parent="1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-size: 11px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: nowrap; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;Key Distribution: DSRK&amp;nbsp;&lt;/span&gt;&lt;br style=&quot;forced-color-adjust: none; color: rgb(0, 0, 0); font-family: Helvetica; font-size: 11px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: nowrap; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-size: 11px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: nowrap; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; float: none; display: inline !important;&quot;&gt;secure inter-trust-domain channel&amp;nbsp;&lt;/span&gt;&lt;span style=&quot;font-size: 11px; text-align: center; white-space: nowrap; background-color: rgb(255, 255, 255);&quot;&gt;By&amp;nbsp;&lt;/span&gt;TLS (mTLS) 1.3&lt;br style=&quot;forced-color-adjust: none; color: rgb(0, 0, 0); font-family: Helvetica; font-size: 11px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: nowrap; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;&quot;&gt;&lt;i style=&quot;forced-color-adjust: none; color: rgb(0, 0, 0); font-family: Helvetica; font-size: 11px; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: nowrap; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;&quot;&gt;(RFC 5295 Section. 4 domain distribution; cf. satisfies RFC 5749 Section. 7 requirements)&lt;/i&gt;" vertex="1">
+          <mxGeometry height="70" width="340" x="813" y="3824" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-148" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;rounded=0;entryX=0.481;entryY=1.092;entryDx=0;entryDy=0;entryPerimeter=0;" target="bwFeZS7ci9TU-fQeZ2pW-126" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="1257.97" y="4170" as="sourcePoint" />
+            <mxPoint x="1259.9999999999998" y="3638" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-139" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=12;spacing=8;fillColor=#ffffff;strokeColor=#000000;" value="stores KeyTransport = (DSRK, ID_CREDI, domain_label, SessionID, Lifetime)" vertex="1">
+          <mxGeometry height="35" width="430" x="1070" y="3912" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-144" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=12;spacing=8;fillColor=#ffffff;strokeColor=#000000;" value="&lt;span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;b style=&quot;color: rgb(0, 0, 0);&quot;&gt;ORK&lt;/b&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = Expand(DSRK, S&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;2&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;, L) — S&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;2&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = &quot;oscore-bootstrap@specorg&quot;‖0x00‖app_context‖L &lt;/span&gt;&lt;i style=&quot;color: rgb(0, 0, 0);&quot;&gt;(DSUSRK, RFC 5295 Section. 4)&lt;/i&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;MasterSecret&lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = Expand(ORK, &quot;OSCORE Master Secret&quot;, L&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;MS&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;)&lt;/span&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;MasterSalt&lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = Expand(ORK, &quot;OSCORE Master Salt&quot;, L&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;Salt&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;)&lt;/span&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Compute &lt;/span&gt;&lt;b style=&quot;color: rgb(0, 0, 0);&quot;&gt;PRK&lt;/b&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = Extract(MasterSalt, MasterSecret) &lt;/span&gt;&lt;i style=&quot;color: rgb(0, 0, 0);&quot;&gt;(RFC 8613 Section. 3.2.1)&lt;/i&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;SenderKey&lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = DeriveParam(&lt;/span&gt;&lt;/span&gt;RecipientID&lt;span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;, &quot;Key&quot;, 16)&lt;/span&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;RecipientKey&lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = DeriveParam(&lt;/span&gt;&lt;/span&gt;SenderID&lt;span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;, &quot;Key&quot;, 16)&lt;/span&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;CommonIV&lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = DeriveParam(&quot;&quot;, &quot;IV&quot;, 13)&lt;/span&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="130" width="700" x="840" y="3960" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-149" edge="1" parent="1" style="endArrow=classic;html=1;rounded=0;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="803" y="3877" as="sourcePoint" />
+            <mxPoint x="1260" y="3877" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-152" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;rounded=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="bwFeZS7ci9TU-fQeZ2pW-124" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="320" y="4190" as="sourcePoint" />
+            <mxPoint x="320" y="3690" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-151" parent="1" style="text;whiteSpace=wrap;html=1;" value="&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-size: 12px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: nowrap; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; display: inline !important; float: none;&quot;&gt;Application connection (e.g., CoAP/OSCORE)&lt;/span&gt;&lt;br style=&quot;forced-color-adjust: none; color: rgb(0, 0, 0); font-family: Helvetica; font-size: 12px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: nowrap; text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial;&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-family: Helvetica; font-size: 12px; font-style: normal; font-variant-ligatures: normal; font-variant-caps: normal; font-weight: 400; letter-spacing: normal; orphans: 2; text-align: center; text-indent: 0px; text-transform: none; widows: 2; word-spacing: 0px; -webkit-text-stroke-width: 0px; white-space: nowrap; background-color: rgb(255, 255, 255); text-decoration-thickness: initial; text-decoration-style: initial; text-decoration-color: initial; display: inline !important; float: none;&quot;&gt;— no login / no new application credentials —&lt;/span&gt;" vertex="1">
+          <mxGeometry height="50" width="260" x="681" y="4130" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-153" edge="1" parent="1" style="endArrow=none;dashed=1;html=1;rounded=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="bwFeZS7ci9TU-fQeZ2pW-125" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="805" y="4180" as="sourcePoint" />
+            <mxPoint x="805" y="3690" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-154" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=12;spacing=8;fillColor=#ffffff;strokeColor=#000000;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b style=&quot;color: rgb(0, 0, 0);&quot;&gt;EMSK&lt;/b&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; from EAP-EDHOC&amp;nbsp;&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="180" x="714" y="3650" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-155" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=12;spacing=8;fillColor=#ffffff;strokeColor=#000000;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;b style=&quot;color: rgb(0, 0, 0);&quot;&gt;EMSK&lt;/b&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; from EAP-EDHOC&amp;nbsp;&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="185" x="224" y="3650" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-135" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=12;spacing=8;fillColor=#ffffff;strokeColor=#000000;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive DSRK = Expand(EMSK, S&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;1&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;, L≥64)&lt;/span&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;S&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;1&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = &quot;dsrk@ietf.org&quot; ‖ 0x00 ‖ domain_label ‖ L &lt;/span&gt;&lt;i style=&quot;color: rgb(0, 0, 0);&quot;&gt;(RFC 5295 Section. 4, reserved label)&lt;/i&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="550" x="20" y="3760" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-143" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=12;spacing=8;fillColor=#ffffff;strokeColor=#000000;" value="&lt;span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;b style=&quot;color: rgb(0, 0, 0);&quot;&gt;ORK&lt;/b&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = Expand(DSRK, S&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;2&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;, L) — S&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;2&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = &quot;oscore-bootstrap@specorg&quot;‖0x00‖app_context‖L &lt;/span&gt;&lt;i style=&quot;color: rgb(0, 0, 0);&quot;&gt;(DSUSRK, RFC 5295 Section. 4)&lt;/i&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;MasterSecret&lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = Expand(ORK, &quot;OSCORE Master Secret&quot;, L&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;MS&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;)&lt;/span&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;MasterSalt&lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = Expand(ORK, &quot;OSCORE Master Salt&quot;, L&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;Salt&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;)&lt;/span&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Compute &lt;/span&gt;&lt;b style=&quot;color: rgb(0, 0, 0);&quot;&gt;PRK&lt;/b&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = Extract(MasterSalt, MasterSecret) &lt;/span&gt;&lt;i style=&quot;color: rgb(0, 0, 0);&quot;&gt;(RFC 8613 Section. 3.2.1)&lt;/i&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;SenderKey&lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = DeriveParam(SenderID, &quot;Key&quot;, 16)&lt;/span&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;RecipientKey&lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = DeriveParam(RecipientID, &quot;Key&quot;, 16)&lt;/span&gt;&lt;br style=&quot;color: rgb(0, 0, 0);&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive &lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0);&quot;&gt;CommonIV&lt;/span&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt; = DeriveParam(&quot;&quot;, &quot;IV&quot;, 13)&lt;/span&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="130" width="700" x="80" y="3958" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-138" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;fontSize=12;spacing=8;fillColor=#ffffff;strokeColor=#000000;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;Derive DSRK = Expand(EMSK, S&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0);&quot;&gt;1&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); float: none; display: inline !important;&quot;&gt;, L≥64) &lt;/span&gt;&lt;i style=&quot;color: rgb(0, 0, 0);&quot;&gt;(RFC 5295 Section. 4)&lt;br&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-style: normal; float: none; display: inline !important;&quot;&gt;S&lt;/span&gt;&lt;sub style=&quot;color: rgb(0, 0, 0); font-style: normal;&quot;&gt;1&lt;/sub&gt;&lt;span style=&quot;color: rgb(0, 0, 0); font-style: normal; float: none; display: inline !important;&quot;&gt; = &quot;dsrk@ietf.org&quot; ‖ 0x00 ‖ domain_label ‖ L &lt;/span&gt;&lt;i style=&quot;color: rgb(0, 0, 0);&quot;&gt;(RFC 5295 Section. 4, reserved label)&lt;/i&gt;&lt;/i&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="50" width="550" x="590" y="3760" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-156" parent="1" style="text;whiteSpace=wrap;html=1;" value="&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathsf&quot;&gt;KeyTransport&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.2778em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mrel&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.2778em;&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;strut&quot; style=&quot;height: 1.06em; vertical-align: -0.31em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mopen&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mord mathnormal&quot; style=&quot;margin-right: 0.02778em;&quot;&gt;D&lt;/span&gt;&lt;span class=&quot;mord mathnormal&quot; style=&quot;margin-right: 0.00773em;&quot;&gt;SR&lt;/span&gt;&lt;span class=&quot;mord mathnormal&quot; style=&quot;margin-right: 0.07153em;&quot;&gt;K&lt;/span&gt;&lt;span class=&quot;mpunct&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.1667em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;ID_CREDI&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mpunct&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.1667em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;domain_label&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mpunct&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.1667em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;SessionID&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mpunct&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.1667em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;Lifetime&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mclose&quot;&gt;)&lt;/span&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="40" width="430" x="834" y="3877" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-158" parent="1" style="text;whiteSpace=wrap;html=1;" value="&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathsf&quot;&gt;FirstContact&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.2778em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mrel&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.2778em;&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;strut&quot; style=&quot;height: 1.2em; vertical-align: -0.35em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;delimsizing size1&quot;&gt;(&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mord mathnormal&quot;&gt;ki&lt;/span&gt;&lt;span class=&quot;mord mathnormal&quot;&gt;d&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.2778em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mrel&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.2778em;&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;strut&quot; style=&quot;height: 1.0044em; vertical-align: -0.31em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;SenderID&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;msupsub&quot;&gt;&lt;span class=&quot;vlist-t vlist-t2&quot;&gt;&lt;span class=&quot;vlist-r&quot;&gt;&lt;span class=&quot;vlist&quot; style=&quot;height: 0.3283em;&quot;&gt;&lt;span style=&quot;top: -2.55em; margin-right: 0.05em;&quot;&gt;&lt;span class=&quot;pstrut&quot; style=&quot;height: 2.7em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;sizing reset-size6 size3 mtight&quot;&gt;&lt;span class=&quot;mord mtight&quot;&gt;&lt;span class=&quot;mord mathnormal mtight&quot; style=&quot;margin-right: 0.10903em;&quot;&gt;U&lt;/span&gt;&lt;span class=&quot;mord mathnormal mtight&quot; style=&quot;margin-right: 0.05764em;&quot;&gt;E&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;vlist-s&quot;&gt;​&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;vlist-r&quot;&gt;&lt;span class=&quot;vlist&quot; style=&quot;height: 0.15em;&quot;&gt;&lt;span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mpunct&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.1667em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;kid_context&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.2778em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mrel&quot;&gt;=&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.2778em;&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;strut&quot; style=&quot;height: 1.1em; vertical-align: -0.35em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;SessionID&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mpunct&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.1667em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;PartialIV&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mpunct&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.1667em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathsf&quot;&gt;COSE_Encrypt0&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mopen&quot;&gt;(&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;SenderKey&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;msupsub&quot;&gt;&lt;span class=&quot;vlist-t vlist-t2&quot;&gt;&lt;span class=&quot;vlist-r&quot;&gt;&lt;span class=&quot;vlist&quot; style=&quot;height: 0.2342em;&quot;&gt;&lt;span style=&quot;top: -2.4559em; margin-right: 0.05em;&quot;&gt;&lt;span class=&quot;pstrut&quot; style=&quot;height: 2.7em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;sizing reset-size6 size3 mtight&quot;&gt;&lt;span class=&quot;mord mtight&quot;&gt;&lt;span class=&quot;mord mathnormal mtight&quot; style=&quot;margin-right: 0.10903em;&quot;&gt;U&lt;/span&gt;&lt;span class=&quot;mord mathnormal mtight&quot; style=&quot;margin-right: 0.05764em;&quot;&gt;E&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;vlist-s&quot;&gt;​&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;vlist-r&quot;&gt;&lt;span class=&quot;vlist&quot; style=&quot;height: 0.2441em;&quot;&gt;&lt;span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mpunct&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.1667em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;CommonIV&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.2222em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mbin&quot;&gt;⊕&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.2222em;&quot;&gt;&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;base&quot;&gt;&lt;span class=&quot;strut&quot; style=&quot;height: 1.2em; vertical-align: -0.35em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;PartialIV&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mpunct&quot;&gt;,&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mspace&quot; style=&quot;margin-right: 0.1667em;&quot;&gt;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;mord mathit&quot;&gt;request&lt;/span&gt;&lt;/span&gt;&lt;span class=&quot;mclose&quot;&gt;)&lt;/span&gt;&lt;span class=&quot;mspace&quot;&gt;&amp;nbsp;&lt;/span&gt;&lt;span class=&quot;mord&quot;&gt;&lt;span class=&quot;delimsizing size1&quot;&gt;)&lt;/span&gt;&lt;/span&gt;&lt;/span&gt;" vertex="1">
+          <mxGeometry height="30" width="760" x="446" y="4108" as="geometry" />
+        </mxCell>
+        <mxCell id="bwFeZS7ci9TU-fQeZ2pW-159" edge="1" parent="1" style="endArrow=classic;startArrow=classic;html=1;rounded=0;" value="">
+          <mxGeometry height="50" relative="1" width="50" as="geometry">
+            <mxPoint x="320" y="4130" as="sourcePoint" />
+            <mxPoint x="1260" y="4130" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Key schedule and EMSK bootstrapping" id="7TuU8aezcdyikQGJdAu9">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="ImLNi2QFSu1QRwBegI48-104" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#B85450;dashed=1;dashPattern=4 3;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="66" width="360" x="-767" y="718" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-59" parent="1" style="text;html=1;fontSize=15;fontStyle=1;align=left;verticalAlign=middle;" value="OSCORE Key Schedule Bootstrapping (from EMSK) — Extract/Expand" vertex="1">
+          <mxGeometry height="26" width="410" x="-650" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-60" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B0BEC5;strokeColor=#607D8B;fontStyle=1;fontSize=14;fontColor=#000000;align=center;verticalAlign=middle;" value="EMSK" vertex="1">
+          <mxGeometry height="46" width="150" x="-747" y="69" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-61" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-60" style="html=1;endArrow=block;strokeColor=#000000;entryX=0.436;entryY=0.031;entryDx=0;entryDy=0;entryPerimeter=0;" target="ImLNi2QFSu1QRwBegI48-63">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-62" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" value="Expand" vertex="1">
+          <mxGeometry height="42" width="150" x="-747" y="186" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-63" parent="1" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;fontColor=#555555;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;S&lt;sub style=&quot;&quot;&gt;1&lt;/sub&gt; = &quot;dsrk@ietf.org&quot; ‖ 0x00 ‖ domain_label ‖ L&lt;br&gt;&lt;i style=&quot;&quot;&gt;(RFC 5295 Section. 4, reserved label; L ≥ 64)&lt;/i&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="46" width="240" x="-777" y="140" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-64" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-62" style="html=1;endArrow=none;strokeColor=#555555;dashed=1;" target="ImLNi2QFSu1QRwBegI48-63">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-65" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-62" style="html=1;endArrow=block;strokeColor=#000000;" target="ImLNi2QFSu1QRwBegI48-66">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-66" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B2DFDB;strokeColor=#00897B;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;" value="DSRK" vertex="1">
+          <mxGeometry height="46" width="150" x="-747" y="259" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-67" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-66" style="html=1;endArrow=block;strokeColor=#000000;entryX=0.452;entryY=-0.037;entryDx=0;entryDy=0;entryPerimeter=0;" target="ImLNi2QFSu1QRwBegI48-69">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-68" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" value="Expand" vertex="1">
+          <mxGeometry height="42" width="150" x="-757" y="377" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-69" parent="1" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;fontColor=#555555;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;S&lt;sub style=&quot;&quot;&gt;2&lt;/sub&gt; = &quot;oscore-bootstrap@specorg&quot; ‖ 0x00 ‖ app_context ‖ L&lt;br&gt;&lt;i style=&quot;&quot;&gt;(RFC 5295 Section. 4, DSUSRK; private-use label)&lt;/i&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="46" width="300" x="-807" y="331" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-70" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-68" style="html=1;endArrow=none;strokeColor=#555555;dashed=1;" target="ImLNi2QFSu1QRwBegI48-69">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-71" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-68" style="html=1;endArrow=block;strokeColor=#000000;" target="ImLNi2QFSu1QRwBegI48-72">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-72" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B2DFDB;strokeColor=#00897B;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;" value="ORK&lt;br&gt;&lt;span style=&quot;font-size:10px;font-weight:normal;&quot;&gt;(DSUSRK)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="50" width="150" x="-757" y="470" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-73" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-72" style="html=1;endArrow=block;strokeColor=#000000;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" target="ImLNi2QFSu1QRwBegI48-75">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-477" y="485" />
+              <mxPoint x="-477" y="325" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-74" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-72" style="html=1;endArrow=block;strokeColor=#000000;exitX=1;exitY=0.75;entryX=0;entryY=0.5;exitDx=0;exitDy=0;" target="ImLNi2QFSu1QRwBegI48-77">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-467" y="507.5" />
+              <mxPoint x="-467" y="400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-75" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" value="Expand" vertex="1">
+          <mxGeometry height="40" width="130" x="-432" y="305" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-76" parent="1" style="text;html=1;fontSize=10;align=center;verticalAlign=middle;fontColor=#555555;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;&quot;OSCORE Master Secret&quot;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="24" width="150" x="-442" y="275" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-77" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=13;align=center;verticalAlign=middle;" value="Expand" vertex="1">
+          <mxGeometry height="40" width="130" x="-432" y="380" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-78" parent="1" style="text;html=1;fontSize=10;align=center;verticalAlign=middle;fontColor=#555555;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;&quot;OSCORE Master Salt&quot;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="24" width="150" x="-442" y="353" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-79" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-75" style="html=1;endArrow=block;strokeColor=#000000;" target="ImLNi2QFSu1QRwBegI48-81">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-80" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-77" style="html=1;endArrow=block;strokeColor=#000000;" target="ImLNi2QFSu1QRwBegI48-82">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-81" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontStyle=1;fontSize=12;align=center;verticalAlign=middle;" value="MasterSecret&lt;br&gt;&lt;span style=&quot;font-size:10px;font-weight:normal;&quot;&gt;16–32 bytes (IKM)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="48" width="202" x="-252" y="300" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-82" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8E8E8;strokeColor=#8C8C8C;fontStyle=1;fontSize=12;align=center;verticalAlign=middle;" value="MasterSalt&lt;br&gt;&lt;span style=&quot;font-size:10px;font-weight:normal;&quot;&gt;8 bytes (salt)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="48" width="160" x="-447" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-83" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-81" style="html=1;endArrow=block;strokeColor=#000000;exitX=0.5;exitY=1;exitDx=0;exitDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-151" y="433" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-84" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-82" style="html=1;endArrow=block;strokeColor=#000000;exitX=1;exitY=0.5;entryX=0;entryY=0.5;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="ImLNi2QFSu1QRwBegI48-85">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-85" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=12;align=center;verticalAlign=middle;" value="Extract&lt;br&gt;&lt;span style=&quot;font-size:10px;font-weight:normal;&quot;&gt;PRK = HMAC-SHA256(salt, IKM)&lt;/span&gt;" vertex="1">
+          <mxGeometry height="50" width="200" x="-252" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-86" parent="1" style="text;html=1;fontSize=10;fontStyle=2;align=left;verticalAlign=middle;fontColor=#555555;" value="(RFC 8613 Section. 3.2.1, explicit HKDF-Extract)" vertex="1">
+          <mxGeometry height="24" width="190" x="-262" y="436" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-87" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-85" style="html=1;endArrow=block;strokeColor=#000000;">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="-152" y="550" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-88" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B2DFDB;strokeColor=#00897B;fontStyle=1;fontSize=14;align=center;verticalAlign=middle;" value="PRK" vertex="1">
+          <mxGeometry height="46" width="200" x="-262" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-89" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=11;align=center;verticalAlign=middle;" value="info = CBOR[ id, id_context, alg_aead, type, L ]" vertex="1">
+          <mxGeometry height="46" width="242" x="-262" y="626" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-90" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-89" style="html=1;endArrow=block;strokeColor=#D6B656;exitX=0;exitY=0.25;entryX=1;entryY=0.5;dashed=1;exitDx=0;exitDy=0;" target="ImLNi2QFSu1QRwBegI48-96">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-365" y="637.5" />
+              <mxPoint x="-365" y="571" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-91" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-89" style="html=1;endArrow=block;strokeColor=#D6B656;exitX=0;exitY=0.5;entryX=1;entryY=0.5;dashed=1;" target="ImLNi2QFSu1QRwBegI48-97">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-92" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-89" style="html=1;endArrow=block;strokeColor=#D6B656;exitX=0;exitY=0.75;entryX=1;entryY=0.5;dashed=1;exitDx=0;exitDy=0;" target="ImLNi2QFSu1QRwBegI48-98">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-335" y="660" />
+              <mxPoint x="-335" y="751" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-93" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-88" style="html=1;endArrow=block;strokeColor=#000000;exitX=0;exitY=0.25;entryX=1;entryY=0.25;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" target="ImLNi2QFSu1QRwBegI48-96">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-94" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-88" style="html=1;endArrow=block;strokeColor=#000000;exitX=-0.013;exitY=0.645;entryX=1;entryY=0.25;exitDx=0;exitDy=0;exitPerimeter=0;entryDx=0;entryDy=0;" target="ImLNi2QFSu1QRwBegI48-97">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-375" y="580" />
+              <mxPoint x="-375" y="640.5" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-95" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-88" style="html=1;endArrow=block;strokeColor=#000000;exitX=0;exitY=1;exitDx=0;exitDy=0;">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="-345" y="596" />
+              <mxPoint x="-345" y="740" />
+            </Array>
+            <mxPoint x="-415" y="739.98" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-96" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;Expand&lt;br&gt;&lt;span style=&quot;font-weight: normal;&quot;&gt;id=SenderID, type=&quot;Key&quot;, L=16&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="42" width="180" x="-597" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-97" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;Expand&lt;br&gt;&lt;span style=&quot;font-weight: normal;&quot;&gt;id=RecipientID, type=&quot;Key&quot;, L=16&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="42" width="180" x="-597" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-98" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;fontSize=11;align=center;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;Expand&lt;br&gt;&lt;span style=&quot;font-weight: normal;&quot;&gt;id=&quot;&quot; (empty), type=&quot;IV&quot;, L=13&lt;/span&gt;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="42" width="180" x="-597" y="730" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-99" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-96" style="html=1;endArrow=block;strokeColor=#000000;" target="ImLNi2QFSu1QRwBegI48-102">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-100" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-97" style="html=1;endArrow=block;strokeColor=#000000;" target="ImLNi2QFSu1QRwBegI48-103">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-101" edge="1" parent="1" source="ImLNi2QFSu1QRwBegI48-98" style="html=1;endArrow=block;strokeColor=#000000;" target="ImLNi2QFSu1QRwBegI48-105">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-102" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontStyle=1;fontSize=12;align=center;verticalAlign=middle;" value="SenderKey&lt;br&gt;&lt;span style=&quot;font-size:9px;font-weight:normal;&quot;&gt;16 bytes&lt;/span&gt;" vertex="1">
+          <mxGeometry height="42" width="130" x="-757" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-103" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontStyle=1;fontSize=12;align=center;verticalAlign=middle;" value="RecipientKey&lt;br&gt;&lt;span style=&quot;font-size:9px;font-weight:normal;&quot;&gt;16 bytes&lt;/span&gt;" vertex="1">
+          <mxGeometry height="42" width="130" x="-757" y="630" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-105" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontStyle=1;fontSize=12;align=center;verticalAlign=middle;" value="CommonIV&lt;br&gt;&lt;span style=&quot;font-size:9px;font-weight:normal;&quot;&gt;13 bytes&lt;/span&gt;" vertex="1">
+          <mxGeometry height="42" width="130" x="-757" y="728" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-106" parent="1" style="text;html=1;fontSize=12;fontStyle=1;align=left;verticalAlign=middle;" value="Legend" vertex="1">
+          <mxGeometry height="24" width="100" x="-477" y="69" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-107" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B0BEC5;strokeColor=#607D8B;" value="" vertex="1">
+          <mxGeometry height="20" width="26" x="-477" y="99" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-108" parent="1" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;Master secret / EAP root key&lt;/font&gt;" vertex="1">
+          <mxGeometry height="22" width="211" x="-443" y="97" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-109" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#B2DFDB;strokeColor=#00897B;" value="" vertex="1">
+          <mxGeometry height="20" width="26" x="-477" y="127" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-110" parent="1" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;Intermediate root key / PRK&lt;/font&gt;" vertex="1">
+          <mxGeometry height="22" width="211" x="-443" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-111" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E8E8E8;strokeColor=#8C8C8C;" value="" vertex="1">
+          <mxGeometry height="20" width="26" x="-477" y="155" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-112" parent="1" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;Salt feeding the next Extract&lt;/font&gt;" vertex="1">
+          <mxGeometry height="22" width="211" x="-443" y="153" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-113" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;" value="" vertex="1">
+          <mxGeometry height="20" width="26" x="-477" y="183" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-114" parent="1" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;Final output key material&lt;/font&gt;" vertex="1">
+          <mxGeometry height="22" width="221" x="-443" y="181" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-115" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#B85450;dashed=1;dashPattern=4 3;strokeWidth=2;" value="" vertex="1">
+          <mxGeometry height="20" width="26" x="-477" y="211" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-116" parent="1" style="text;html=1;fontSize=11;align=left;verticalAlign=middle;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;IV output — no confidentiality, integrity-critical&lt;/font&gt;" vertex="1">
+          <mxGeometry height="22" width="231" x="-443" y="209" as="geometry" />
+        </mxCell>
+        <mxCell id="ImLNi2QFSu1QRwBegI48-117" parent="1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=11;fontStyle=2;align=left;verticalAlign=middle;spacing=8;" value="UE and AS each run this schedule independently starting from their own (identical) EMSK; the derived SenderKey/RecipientKey/CommonIV are swapped by role (UE's SenderKey = AS's RecipientKey) to form a matching OSCORE security context on both sides." vertex="1">
+          <mxGeometry height="86" width="295" x="-315" y="706" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

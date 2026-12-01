@@ -1,0 +1,148 @@
+(* =====================================================================
+ * edhoc_m4v5_nextkey.pv
+ * Variant : EAP-EDHOC hybrid PQC method 4, final v5 (KeyID_B = H(pk_B) in clear and in Plaintext1,
+ *           TH_1 = H(KeyID_B, ct_B), next one-time keys in EAD_1 / EAD_2)
+ * Setting : secrecy of the next one-time public keys announced in EAD_1 (Npk_A) and EAD_2 (Npk_B);
+ *           KeyID_B of the next run is H(Npk_B), so the attacker cannot precompute it
+ * Bounded : one UE run and one DN-AAA session; the DN-AAA checks KeyID_B in Plaintext1. The next keys
+ *           are used as AEAD keys for the test secrets s_NpkA / s_NpkB: these stay secret iff the
+ *           attacker cannot learn Npk_A / Npk_B.
+ * Model   : symbolic (Dolev-Yao), ProVerif 2.05; primitives identical to edhoc_m4v5_*.pv.
+ * Written by hand (bounded model); same primitives as m4v5_primitives.pvl.
+ * ===================================================================== *)
+
+free c : channel.
+free st : channel [private].          (* DN1 -> DN2: committed record (models the DN-AAA database) *)
+free stx : channel [private].         (* sink for DN2's commit, never read *)
+
+type kemsk.  type exponent.  type xpk.  type mdsk.  type mdpk.
+
+(* ---------------- X-Wing hybrid KEM (ML-KEM-768 + X25519, SHA3 combiner) ----------------
+ * Modelled as compact terms (no DH equational theory), keeping the two
+ * halves visible. (Spelling X25519 out with a DH equational theory and the
+ * 5-input combiner hash made the transcript terms grow exponentially, and
+ * ProVerif ran out of memory.)
+ * A static or ephemeral key pair is (k, x): k = ML-KEM-768 decapsulation key,
+ * x = X25519 scalar, pk = xwpk(k, x). Encapsulation draws ML-KEM coins s and an
+ * X25519 ephemeral scalar e: ct = xw_ct(pk, s, e), ss = xw_ss(pk, s, e).
+ * xw_ss is public: whoever knows the coins (the encapsulator, honest or not)
+ * knows ss. Since ss binds pk and both coins, it also binds (ct_M, ct_X, pk_X)
+ * as the X-Wing combiner does. *)
+fun xwpk(kemsk, exponent) : xpk.
+fun xw_ct(xpk, bitstring, exponent) : bitstring.
+fun xw_ss(xpk, bitstring, exponent) : bitstring.
+fun xpk2b(xpk) : bitstring [data, typeConverter].
+(* Honest decapsulation uses both secret halves. *)
+reduc forall k:kemsk, x:exponent, s:bitstring, e:exponent;
+  xw_decaps(k, x, xw_ct(xwpk(k, x), s, e)) = xw_ss(xwpk(k, x), s, e).
+(* Each secret half alone opens only its own component of ct: k yields the
+ * ML-KEM shared secret (stand-in: s); x yields the X25519 shared secret
+ * (stand-in: e, which is used nowhere else). ss needs both, so the hybrid
+ * secret stays safe as long as one half does. *)
+reduc forall k:kemsk, x:exponent, s:bitstring, e:exponent;
+  mlkem_dec(k, xw_ct(xwpk(k, x), s, e)) = s.
+reduc forall k:kemsk, x:exponent, s:bitstring, e:exponent;
+  x25519_dec(x, xw_ct(xwpk(k, x), s, e)) = e.
+
+(* ---------------- ML-DSA-44 (EUF-CMA, post-quantum) ---------------- *)
+fun mdpub(mdsk) : mdpk.
+fun mdsign(bitstring, mdsk) : bitstring.
+reduc forall m:bitstring, k:mdsk; mdverify(mdpub(k), mdsign(m, k)) = m.
+
+(* ---------------- Hash, HKDF, AEAD ---------------- *)
+fun H(bitstring) : bitstring.
+fun extract(bitstring, bitstring) : bitstring.      (* HKDF-Extract(salt, ikm) *)
+fun expands(bitstring, bitstring) : bitstring.      (* HKDF-Expand(prk, info)  *)
+fun AEAD_enc(bitstring, bitstring) : bitstring.
+reduc forall k:bitstring, m:bitstring; AEAD_dec(k, AEAD_enc(k, m)) = m.
+fun AEAD_enc_aad(bitstring, bitstring, bitstring) : bitstring.
+reduc forall k:bitstring, a:bitstring, m:bitstring;
+  AEAD_dec_aad(k, a, AEAD_enc_aad(k, a, m)) = m.
+
+const SuitesI, CI, CR, EAD4empty, Len2, Len3, M_4 : bitstring.
+const lbl_K2, lbl_K3, lbl_K4, lbl_MAC2, lbl_MAC3 : bitstring.
+
+free ID_CREDI, ID_CREDI2, ID_CREDR : bitstring [private].
+free s_NpkA, s_NpkB : bitstring [private].
+query attacker(s_NpkA).
+query attacker(s_NpkB).
+
+(* ---------------- DN-AAA: one session on a given record ----------------
+ * record = (B_pq, B_x) current one-time key, pkA = UE's current key, (pkSigI, idc) = UE identity.
+ * After verifying Message3 it sends Message4 and then commits (NB_pq, NB_x, NpkA) on nxt. *)
+let DNrun(skSigR:mdsk, pkSigR:mdpk, B_pq:kemsk, B_x:exponent, pkA:xpk, pkSigI:mdpk, idc:bitstring, nxt:channel) =
+  in(c, Message1:bitstring);
+  let (kidB:bitstring, ctB:bitstring, encP1:bitstring) = Message1 in
+  let pkB = xwpk(B_pq, B_x) in
+  let ssB = xw_decaps(B_pq, B_x, ctB) in
+  let TH1 = H((kidB, ctB)) in
+  let K1 = expands(extract(TH1, ssB), TH1) in
+  let (=M_4, =SuitesI, kidP:bitstring, =idc, =CI, EAD1:bitstring) = AEAD_dec(K1, encP1) in
+  if kidP = kidB then
+  let xpk2b(NpkA:xpk) = EAD1 in
+  new NB_pq:kemsk; new NB_x:exponent;
+  let EAD2 = xpk2b(xwpk(NB_pq, NB_x)) in
+  out(c, AEAD_enc(EAD2, s_NpkB));
+  new sA:bitstring; new eA:exponent;
+  let ctA = xw_ct(pkA, sA, eA) in
+  let ssA = xw_ss(pkA, sA, eA) in
+  let TH2 = H((H(Message1), ctA, CR)) in
+  let PRK2e = extract(TH2, ssA) in
+  let PRK3e2m = extract(PRK2e, ssB) in
+  let MAC2 = expands(PRK3e2m, (lbl_MAC2, TH2, ID_CREDR, EAD2, Len2)) in
+  let PT2 = (CR, ID_CREDR, pkSigR, EAD2, MAC2, mdsign((TH2, ID_CREDR, MAC2), skSigR)) in
+  let TH3 = H((TH2, PT2)) in
+  out(c, (ctA, AEAD_enc(expands(PRK2e, (lbl_K2, TH2)), PT2)));
+  in(c, Message3:bitstring);
+  let PT3 = AEAD_dec(expands(PRK3e2m, (lbl_K3, TH3)), Message3) in
+  let (MAC3r:bitstring, =pkSigI, sigIr:bitstring) = PT3 in
+  if MAC3r = expands(PRK3e2m, (lbl_MAC3, TH3, idc, Len3)) then
+  if mdverify(pkSigI, sigIr) = (TH3, idc, MAC3r) then
+  out(c, AEAD_enc(expands(PRK3e2m, (lbl_K4, H((TH3, PT3)))), EAD4empty));
+  out(nxt, (NB_pq, NB_x, NpkA)).
+
+(* ---------------- UE: run 1 as UE1, run 2 as single run ---------------- *)
+let UE(pkSigR:mdpk, A1_pq:kemsk, A1_x:exponent, pkB1:xpk, skSigI1:mdsk, pkSigI1:mdpk,
+       A2_pq:kemsk, A2_x:exponent, pkB2:xpk, skSigI2:mdsk, pkSigI2:mdpk) =
+  new NA_pq1:kemsk; new NA_x1:exponent;
+  let EAD11 = xpk2b(xwpk(NA_pq1, NA_x1)) in
+  out(c, AEAD_enc(EAD11, s_NpkA));
+  let kidB1 = H(xpk2b(pkB1)) in
+  new sB1:bitstring; new eB1:exponent;
+  let ctB1 = xw_ct(pkB1, sB1, eB1) in
+  let ssB1 = xw_ss(pkB1, sB1, eB1) in
+  let PT11 = (M_4, SuitesI, kidB1, ID_CREDI, CI, EAD11) in
+  let TH11 = H((kidB1, ctB1)) in
+  let K11 = expands(extract(TH11, ssB1), TH11) in
+  let Message11 = (kidB1, ctB1, AEAD_enc(K11, PT11)) in
+  out(c, Message11);
+  in(c, (ctA1:bitstring, encP21:bitstring));
+  let ssA1 = xw_decaps(A1_pq, A1_x, ctA1) in
+  let TH21 = H((H(Message11), ctA1, CR)) in
+  let PRK2e1 = extract(TH21, ssA1) in
+  let PT21 = AEAD_dec(expands(PRK2e1, (lbl_K2, TH21)), encP21) in
+  let (=CR, =ID_CREDR, =pkSigR, EAD21:bitstring, MAC21:bitstring, sigR1:bitstring) = PT21 in
+  let xpk2b(NpkB1:xpk) = EAD21 in
+  let PRK3e2m1 = extract(PRK2e1, ssB1) in
+  if MAC21 = expands(PRK3e2m1, (lbl_MAC2, TH21, ID_CREDR, EAD21, Len2)) then
+  if mdverify(pkSigR, sigR1) = (TH21, ID_CREDR, MAC21) then
+  let TH31 = H((TH21, PT21)) in
+  let MAC31 = expands(PRK3e2m1, (lbl_MAC3, TH31, ID_CREDI, Len3)) in
+  let PT31 = (MAC31, pkSigI1, mdsign((TH31, ID_CREDI, MAC31), skSigI1)) in
+  out(c, AEAD_enc(expands(PRK3e2m1, (lbl_K3, TH31)), PT31));
+  in(c, Message41:bitstring);
+  if AEAD_dec(expands(PRK3e2m1, (lbl_K4, H((TH31, PT31)))), Message41) = EAD4empty then
+  0.
+
+process
+  new skSigR:mdsk; let pkSigR = mdpub(skSigR) in out(c, pkSigR);
+  new skSigI1:mdsk; new skSigI2:mdsk;
+  let pkSigI1 = mdpub(skSigI1) in let pkSigI2 = mdpub(skSigI2) in
+  new A1_pq:kemsk; new A1_x:exponent; new B1_pq:kemsk; new B1_x:exponent;
+  new A2_pq:kemsk; new A2_x:exponent; new B2_pq:kemsk; new B2_x:exponent;
+  let pkA1 = xwpk(A1_pq, A1_x) in let pkB1 = xwpk(B1_pq, B1_x) in
+  let pkA2 = xwpk(A2_pq, A2_x) in let pkB2 = xwpk(B2_pq, B2_x) in
+  (   UE(pkSigR, A1_pq, A1_x, pkB1, skSigI1, pkSigI1, A2_pq, A2_x, pkB2, skSigI2, pkSigI2)
+    | DNrun(skSigR, pkSigR, B1_pq, B1_x, pkA1, pkSigI1, ID_CREDI, st)
+    
+  )

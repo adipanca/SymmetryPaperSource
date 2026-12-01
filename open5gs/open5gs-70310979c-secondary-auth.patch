@@ -1,0 +1,2374 @@
+diff --git a/src/amf/namf-handler.c b/src/amf/namf-handler.c
+index 08dacb1c7..3b4d59bd2 100644
+--- a/src/amf/namf-handler.c
++++ b/src/amf/namf-handler.c
+@@ -477,6 +477,42 @@ int amf_namf_comm_handle_n1_n2_message_transfer(
+             return OGS_ERROR;
+         }
+ 
++        /*
++         * EAP-EDHOC secondary authentication:
++         *
++         * The SMF delivers a PDU Session Authentication Command / Result as an
++         * N1-only N1N2MessageTransfer (no N2 container). Unlike a session
++         * establishment failure, this must NOT tear the session down and must
++         * be delivered to the UE over a plain DL NAS Transport (NGAP
++         * DownlinkNASTransport), which UERANSIM's gNB supports (a
++         * PDUSessionResourceModifyRequest would be silently dropped by it).
++         *
++         * The N1 SM NAS header is:
++         *   [0] extended protocol discriminator
++         *   [1] PDU session identity
++         *   [2] procedure transaction identity
++         *   [3] message type
++         */
++        if (n1buf->len > 3 &&
++            (n1buf->data[3] ==
++                    OGS_NAS_5GS_PDU_SESSION_AUTHENTICATION_COMMAND ||
++             n1buf->data[3] ==
++                    OGS_NAS_5GS_PDU_SESSION_AUTHENTICATION_RESULT)) {
++
++            ogs_info("[%s][%d:%d] Secondary authentication N1 "
++                    "(msg_type=%d) -> DL NAS transport",
++                    amf_ue->supi, sess->psi, sess->pti, n1buf->data[3]);
++
++            r = nas_5gs_send_dl_nas_transport(
++                    ran_ue_find_by_id(sess->ran_ue_id), sess,
++                    OGS_NAS_PAYLOAD_CONTAINER_N1_SM_INFORMATION,
++                    n1buf, 0, 0);
++            ogs_expect(r == OGS_OK);
++            ogs_assert(r != OGS_ERROR);
++
++            break;
++        }
++
+         ogs_error("[%d:%d] PDU session establishment reject",
+                 sess->psi, sess->pti);
+ 
+diff --git a/src/smf/context.c b/src/smf/context.c
+index 0686a4fee..379e87e0d 100644
+--- a/src/smf/context.c
++++ b/src/smf/context.c
+@@ -538,6 +538,52 @@ int smf_context_parse_config(void)
+ 
+                     } while (ogs_yaml_iter_type(&dns_iter) ==
+                                 YAML_SEQUENCE_NODE);
++                } else if (!strcmp(smf_key, "secondary_auth")) {
++                    /*
++                     * secondary_auth:
++                     *   - dnn: internet
++                     *     method: edhoc
++                     * EAP secondary authentication by the DN-AAA during PDU
++                     * session establishment for these DNNs.
++                     */
++                    ogs_yaml_iter_t sa_array, sa_iter;
++                    ogs_yaml_iter_recurse(&smf_iter, &sa_array);
++                    do {
++                        const char *dnn = NULL;
++                        if (ogs_yaml_iter_type(&sa_array) ==
++                                YAML_MAPPING_NODE) {
++                            memcpy(&sa_iter, &sa_array,
++                                    sizeof(ogs_yaml_iter_t));
++                        } else if (ogs_yaml_iter_type(&sa_array) ==
++                                YAML_SEQUENCE_NODE) {
++                            if (!ogs_yaml_iter_next(&sa_array))
++                                break;
++                            ogs_yaml_iter_recurse(&sa_array, &sa_iter);
++                        } else if (ogs_yaml_iter_type(&sa_array) ==
++                                YAML_SCALAR_NODE) {
++                            break;
++                        } else
++                            ogs_assert_if_reached();
++
++                        while (ogs_yaml_iter_next(&sa_iter)) {
++                            const char *k = ogs_yaml_iter_key(&sa_iter);
++                            ogs_assert(k);
++                            if (!strcmp(k, "dnn"))
++                                dnn = ogs_yaml_iter_value(&sa_iter);
++                            else if (!strcmp(k, "method")) {
++                                const char *m = ogs_yaml_iter_value(&sa_iter);
++                                if (!m || strcmp(m, "edhoc"))
++                                    ogs_warn("secondary_auth: method `%s`"
++                                            " (only the EAP relay to the"
++                                            " DN-AAA exists)", m ? m : "");
++                            } else
++                                ogs_warn("unknown key `%s`", k);
++                        }
++                        if (dnn && self.num_of_sec_auth_dnn <
++                                MAX_NUM_OF_SEC_AUTH_DNN)
++                            self.sec_auth_dnn[self.num_of_sec_auth_dnn++] = dnn;
++                    } while (ogs_yaml_iter_type(&sa_array) ==
++                            YAML_SEQUENCE_NODE);
+                 } else if (!strcmp(smf_key, "mtu")) {
+                     ogs_assert(ogs_yaml_iter_type(&smf_iter) !=
+                             YAML_SCALAR_NODE);
+@@ -1477,6 +1523,11 @@ smf_sess_t *smf_sess_add_by_psi(smf_ue_t *smf_ue, uint8_t psi)
+ 
+     sess->smf_ue_id = smf_ue->id;
+ 
++    /* Secondary authentication: relay reply timeout */
++    sess->sec_auth.t_relay = ogs_timer_add(ogs_app()->timer_mgr,
++            smf_timer_sec_auth_relay, OGS_UINT_TO_POINTER(sess->id));
++    ogs_assert(sess->sec_auth.t_relay);
++
+     ogs_list_add(&smf_ue->sess_list, sess);
+ 
+     smf_metrics_inst_global_inc(SMF_METR_GLOB_GAUGE_PFCP_SESSIONS_ACTIVE);
+@@ -1698,6 +1749,15 @@ void smf_sess_remove(smf_sess_t *sess)
+ 
+     ogs_list_remove(&smf_ue->sess_list, sess);
+ 
++    if (sess->sec_auth.t_relay) {
++        ogs_timer_delete(sess->sec_auth.t_relay);
++        sess->sec_auth.t_relay = NULL;
++    }
++    if (sess->sec_auth.identity)
++        ogs_free(sess->sec_auth.identity);
++    if (sess->sec_auth.eap_result)
++        ogs_free(sess->sec_auth.eap_result);
++
+     memset(&e, 0, sizeof(e));
+     e.sess_id = sess->id;
+     ogs_fsm_fini(&sess->sm, &e);
+@@ -3243,3 +3303,24 @@ int smf_maximum_integrity_protected_data_rate_downlink_value2enum(
+     ogs_assert(value);
+     return smf_maximum_integrity_protected_data_rate_uplink_value2enum(value);
+ }
++
++/*
++ * EAP secondary authentication by the DN-AAA for this PDU session: its DNN
++ * is listed under smf.yaml "secondary_auth", and OPEN5GS_SEC_AUTH is not 0
++ * (baseline without secondary authentication).
++ */
++bool smf_sec_auth_required(smf_sess_t *sess)
++{
++    const char *v = getenv("OPEN5GS_SEC_AUTH");
++    int i;
++
++    ogs_assert(sess);
++    if (v && !strcmp(v, "0"))
++        return false;
++    if (!sess->session.name)
++        return false;
++    for (i = 0; i < self.num_of_sec_auth_dnn; i++)
++        if (!ogs_strcasecmp(self.sec_auth_dnn[i], sess->session.name))
++            return true;
++    return false;
++}
+diff --git a/src/smf/context.h b/src/smf/context.h
+index b43fc6b84..85bb5b825 100644
+--- a/src/smf/context.h
++++ b/src/smf/context.h
+@@ -73,6 +73,11 @@ typedef struct smf_context_s {
+     const char      *dns[MAX_NUM_OF_DNS];
+     const char      *dns6[MAX_NUM_OF_DNS];
+ 
++#define MAX_NUM_OF_SEC_AUTH_DNN     16
++    /* smf.yaml "secondary_auth": DNNs with EAP secondary authentication */
++    const char      *sec_auth_dnn[MAX_NUM_OF_SEC_AUTH_DNN];
++    int             num_of_sec_auth_dnn;
++
+ #define MAX_NUM_OF_P_CSCF           16
+     const char      *p_cscf[MAX_NUM_OF_P_CSCF];
+     int             num_of_p_cscf;
+@@ -282,6 +287,21 @@ typedef struct smf_sess_s {
+     uint8_t         psi; /* PDU session identity */
+     uint8_t         pti; /* 5GS-NAS : Procedure transaction identity */
+ 
++#define SMF_SEC_AUTH_STATE_MAX 4096
++    /* EAP secondary authentication inside PDU session establishment
++     * (TS 23.502 Figure 4.3.2.2.1-1 item 6, TS 24.501 6.3.1) */
++    struct {
++        bool in_progress;
++        char *identity;             /* DN-specific identity from the UE */
++        uint8_t state[SMF_SEC_AUTH_STATE_MAX];  /* RADIUS State */
++        size_t state_len;
++        uint32_t relay_seq;         /* outstanding relay request */
++        ogs_timer_t *t_relay;       /* relay reply timeout */
++        uint8_t *eap_result;        /* EAP-Success / EAP-Failure */
++        uint16_t eap_result_len;
++        bool failed;                /* Reject with cause #29 */
++    } sec_auth;
++
+     char            *sm_context_status_uri; /* SmContextStatusNotification */
+     struct {
+         ogs_sbi_client_t *client;
+@@ -622,6 +642,8 @@ int smf_maximum_integrity_protected_data_rate_downlink_value2enum(
+         const char *value);
+ int smf_instance_get_load(void);
+ 
++bool smf_sec_auth_required(smf_sess_t *sess);
++
+ #ifdef __cplusplus
+ }
+ #endif
+diff --git a/src/smf/event.c b/src/smf/event.c
+index 6e8281eb3..d91e39590 100644
+--- a/src/smf/event.c
++++ b/src/smf/event.c
+@@ -76,6 +76,8 @@ const char *smf_event_get_name(smf_event_t *e)
+         return "SMF_EVT_5GSM_MESSAGE";
+     case SMF_EVT_5GSM_TIMER:
+         return "SMF_EVT_5GSM_TIMER";
++    case SMF_EVT_SEC_AUTH_RELAY:
++        return "SMF_EVT_SEC_AUTH_RELAY";
+ 
+     default:
+        break;
+diff --git a/src/smf/event.h b/src/smf/event.h
+index 1bf1d5a6e..a6e4073e3 100644
+--- a/src/smf/event.h
++++ b/src/smf/event.h
+@@ -61,6 +61,7 @@ typedef enum {
+ 
+     SMF_EVT_5GSM_MESSAGE,
+     SMF_EVT_5GSM_TIMER,
++    SMF_EVT_SEC_AUTH_RELAY,     /* reply of the EAP relay (radius-client.c) */
+ 
+     SMF_EVT_TOP,
+ 
+diff --git a/src/smf/gsm-build.c b/src/smf/gsm-build.c
+index 5cead5c8d..a186238ed 100644
+--- a/src/smf/gsm-build.c
++++ b/src/smf/gsm-build.c
+@@ -232,6 +232,16 @@ ogs_pkbuf_t *gsm_build_pdu_session_establishment_accept(smf_sess_t *sess)
+         extended_protocol_configuration_options->length = epco_len;
+     }
+ 
++    /* EAP-Success of the secondary authentication (TS 24.501 6.3.1.1) */
++    if (sess->sec_auth.eap_result && sess->sec_auth.eap_result_len) {
++        pdu_session_establishment_accept->presencemask |=
++            OGS_NAS_5GS_PDU_SESSION_ESTABLISHMENT_ACCEPT_EAP_MESSAGE_PRESENT;
++        pdu_session_establishment_accept->eap_message.length =
++            sess->sec_auth.eap_result_len;
++        pdu_session_establishment_accept->eap_message.buffer =
++            sess->sec_auth.eap_result;
++    }
++
+     /* DNN */
+     pdu_session_establishment_accept->presencemask |=
+         OGS_NAS_5GS_PDU_SESSION_ESTABLISHMENT_ACCEPT_DNN_PRESENT;
+@@ -275,6 +285,70 @@ ogs_pkbuf_t *gsm_build_pdu_session_establishment_reject(
+ 
+     pdu_session_establishment_reject->gsm_cause = gsm_cause;
+ 
++    /* cause #29 after the secondary authentication: the EAP-Failure of the
++     * DN-AAA, if one was received (TS 24.501 6.4.1.4.1) */
++    if (gsm_cause == OGS_5GSM_CAUSE_USER_AUTHENTICATION_OR_AUTHORIZATION_FAILED &&
++            sess->sec_auth.eap_result && sess->sec_auth.eap_result_len) {
++        pdu_session_establishment_reject->presencemask |=
++            OGS_NAS_5GS_PDU_SESSION_ESTABLISHMENT_REJECT_EAP_MESSAGE_PRESENT;
++        pdu_session_establishment_reject->eap_message.length =
++            sess->sec_auth.eap_result_len;
++        pdu_session_establishment_reject->eap_message.buffer =
++            sess->sec_auth.eap_result;
++    }
++
++    return ogs_nas_5gs_plain_encode(&message);
++}
++
++ogs_pkbuf_t *gsm_build_pdu_session_authentication_command(
++        smf_sess_t *sess, const uint8_t *eap, uint16_t eap_len)
++{
++    ogs_nas_5gs_message_t message;
++    ogs_nas_5gs_pdu_session_authentication_command_t *cmd =
++        &message.gsm.pdu_session_authentication_command;
++
++    ogs_assert(sess);
++    ogs_assert(eap);
++    ogs_assert(eap_len > 0);
++
++    memset(&message, 0, sizeof(message));
++    message.gsm.h.extended_protocol_discriminator =
++            OGS_NAS_EXTENDED_PROTOCOL_DISCRIMINATOR_5GSM;
++    message.gsm.h.pdu_session_identity = sess->psi;
++    /* TS 24.501 6.3.1.2.1: "No procedure transaction identity assigned" */
++    message.gsm.h.procedure_transaction_identity =
++        OGS_NAS_PROCEDURE_TRANSACTION_IDENTITY_UNASSIGNED;
++    message.gsm.h.message_type = OGS_NAS_5GS_PDU_SESSION_AUTHENTICATION_COMMAND;
++
++    cmd->eap_message.length = eap_len;
++    cmd->eap_message.buffer = (void *)eap;
++
++    return ogs_nas_5gs_plain_encode(&message);
++}
++
++ogs_pkbuf_t *gsm_build_pdu_session_authentication_result(
++        smf_sess_t *sess, const uint8_t *eap, uint16_t eap_len)
++{
++    ogs_nas_5gs_message_t message;
++    ogs_nas_5gs_pdu_session_authentication_result_t *result =
++        &message.gsm.pdu_session_authentication_result;
++
++    ogs_assert(sess);
++
++    memset(&message, 0, sizeof(message));
++    message.gsm.h.extended_protocol_discriminator =
++            OGS_NAS_EXTENDED_PROTOCOL_DISCRIMINATOR_5GSM;
++    message.gsm.h.pdu_session_identity = sess->psi;
++    message.gsm.h.procedure_transaction_identity = sess->pti;
++    message.gsm.h.message_type = OGS_NAS_5GS_PDU_SESSION_AUTHENTICATION_RESULT;
++
++    if (eap && eap_len > 0) {
++        result->presencemask |=
++            OGS_NAS_5GS_PDU_SESSION_AUTHENTICATION_RESULT_EAP_MESSAGE_PRESENT;
++        result->eap_message.length = eap_len;
++        result->eap_message.buffer = (void *)eap;
++    }
++
+     return ogs_nas_5gs_plain_encode(&message);
+ }
+ 
+diff --git a/src/smf/gsm-build.h b/src/smf/gsm-build.h
+index 48118891a..e54123240 100644
+--- a/src/smf/gsm-build.h
++++ b/src/smf/gsm-build.h
+@@ -41,6 +41,11 @@ ogs_pkbuf_t *gsm_build_pdu_session_release_command(
+ ogs_pkbuf_t *gsm_build_pdu_session_release_reject(
+         smf_sess_t *sess, ogs_nas_5gsm_cause_t gsm_cause);
+ 
++ogs_pkbuf_t *gsm_build_pdu_session_authentication_command(
++        smf_sess_t *sess, const uint8_t *eap, uint16_t eap_len);
++ogs_pkbuf_t *gsm_build_pdu_session_authentication_result(
++        smf_sess_t *sess, const uint8_t *eap, uint16_t eap_len);
++
+ ogs_pkbuf_t *gsm_build_status(smf_sess_t *sess, ogs_nas_5gsm_cause_t cause);
+ 
+ #ifdef __cplusplus
+diff --git a/src/smf/gsm-sm.c b/src/smf/gsm-sm.c
+index f9fa59580..d6806e076 100644
+--- a/src/smf/gsm-sm.c
++++ b/src/smf/gsm-sm.c
+@@ -19,6 +19,7 @@
+ 
+ #include "binding.h"
+ #include "sbi-path.h"
++#include "timer.h"
+ #include "gn-handler.h"
+ #include "gx-handler.h"
+ #include "gy-handler.h"
+@@ -35,6 +36,300 @@
+ #include "pfcp-path.h"
+ #include "ngap-path.h"
+ #include "fd-path.h"
++#include "radius-client.h"
++
++/*
++ * EAP secondary authentication by the DN-AAA inside UE-requested PDU session
++ * establishment (TS 23.502 Figure 4.3.2.2.1-1 item 6, 4.3.2.3; TS 33.501 11.1.2;
++ * TS 24.501 6.3.1):
++ *   - after the CreateSMContext Response and the UDM subscription data, and
++ *     before the SM policy association (PCF) and the UPF selection, the SMF
++ *     sends an EAP-Request/Identity in a PDU SESSION AUTHENTICATION COMMAND;
++ *   - the UE answers in PDU SESSION AUTHENTICATION COMPLETE with its
++ *     DN-specific identity, which is relayed to the DN-AAA (via the UPF
++ *     sidecar) as EAP-Response/Identity and User-Name; further EAP messages
++ *     go Command/Complete <-> Access-Challenge/Request;
++ *   - Access-Accept: the EAP-Success is kept, establishment continues, and
++ *     the EAP-Success goes in the PDU SESSION ESTABLISHMENT ACCEPT;
++ *   - Access-Reject: PDU SESSION ESTABLISHMENT REJECT with cause #29 and
++ *     the EAP-Failure; relay timeout or error: cause #29 without an EAP
++ *     message.
++ *
++ * The Command/Result is an N1-only N1N2MessageTransfer with the dedicated
++ * SMF_NETWORK_REQUESTED_SECONDARY_AUTHENTICATION state; the AMF forwards it
++ * over a plain DL NAS Transport. The relay is non-blocking
++ * (radius-client.c).
++ */
++static void sec_auth_send_command(
++        smf_sess_t *sess, const uint8_t *eap, size_t eap_len)
++{
++    smf_n1_n2_message_transfer_param_t param;
++
++    ogs_assert(sess);
++    ogs_assert(eap);
++    ogs_assert(eap_len > 0 && eap_len <= UINT16_MAX);
++
++    memset(&param, 0, sizeof(param));
++    param.state = SMF_NETWORK_REQUESTED_SECONDARY_AUTHENTICATION;
++    param.n1smbuf = gsm_build_pdu_session_authentication_command(
++            sess, eap, (uint16_t)eap_len);
++    ogs_assert(param.n1smbuf);
++    smf_namf_comm_send_n1_n2_message_transfer(sess, &param);
++}
++
++static void sec_auth_keep_result(
++        smf_sess_t *sess, const uint8_t *eap, size_t eap_len)
++{
++    if (sess->sec_auth.eap_result)
++        ogs_free(sess->sec_auth.eap_result);
++    sess->sec_auth.eap_result = NULL;
++    sess->sec_auth.eap_result_len = 0;
++    if (eap && eap_len > 0 && eap_len <= UINT16_MAX) {
++        sess->sec_auth.eap_result = ogs_memdup(eap, eap_len);
++        ogs_assert(sess->sec_auth.eap_result);
++        sess->sec_auth.eap_result_len = (uint16_t)eap_len;
++    }
++}
++
++/* Reject #29; eap = the DN-AAA's EAP-Failure, or NULL (timeout / error) */
++static void sec_auth_fail(ogs_fsm_t *s, smf_sess_t *sess,
++        const uint8_t *eap, size_t eap_len)
++{
++    sec_auth_keep_result(sess, eap, eap_len);
++    sess->sec_auth.failed = true;
++    sess->sec_auth.in_progress = false;
++    sess->sec_auth.state_len = 0;
++    ogs_timer_stop(sess->sec_auth.t_relay);
++    sess->sec_auth.relay_seq++;          /* a late reply is stale */
++    OGS_FSM_TRAN(s, smf_gsm_state_5gc_n1_n2_reject);
++}
++
++void smf_gsm_state_wait_5gc_sec_auth(ogs_fsm_t *s, smf_event_t *e)
++{
++    /* EAP-Request/Identity, Identifier 1 (TS 33.501 11.1.2 item 2) */
++    static const uint8_t eap_req_identity[5] = { 1, 1, 0, 5, 1 };
++
++    smf_ue_t *smf_ue = NULL;
++    smf_sess_t *sess = NULL;
++    ogs_sbi_message_t *sbi_message = NULL;
++    ogs_nas_5gs_message_t *nas_message = NULL;
++    ogs_sbi_stream_t *stream = NULL;
++    ogs_pool_id_t stream_id = OGS_INVALID_POOL_ID;
++
++    ogs_assert(s);
++    ogs_assert(e);
++
++    smf_sm_debug(e);
++
++    sess = smf_sess_find_by_id(e->sess_id);
++    ogs_assert(sess);
++    smf_ue = smf_ue_find_by_id(sess->smf_ue_id);
++    ogs_assert(smf_ue);
++
++    switch (e->h.id) {
++    case OGS_FSM_ENTRY_SIG:
++        sess->sec_auth.in_progress = true;
++        sess->sec_auth.failed = false;
++        sess->sec_auth.state_len = 0;
++        if (sess->sec_auth.identity)
++            ogs_free(sess->sec_auth.identity);
++        sess->sec_auth.identity = NULL;
++        sec_auth_keep_result(sess, NULL, 0);
++
++        ogs_info("[%s:%d] Secondary authentication: EAP-Request/Identity",
++                smf_ue->supi, sess->psi);
++        sec_auth_send_command(sess, eap_req_identity, sizeof(eap_req_identity));
++        break;
++
++    case OGS_FSM_EXIT_SIG:
++        ogs_timer_stop(sess->sec_auth.t_relay);
++        break;
++
++    case OGS_EVENT_SBI_SERVER:
++        /* UpdateSMContext from the AMF: the N1 Authentication Complete
++         * comes back as SMF_EVT_5GSM_MESSAGE */
++        sbi_message = e->h.sbi.message;
++        ogs_assert(sbi_message);
++        stream_id = OGS_POINTER_TO_UINT(e->h.sbi.data);
++        stream = ogs_sbi_stream_find_by_id(stream_id);
++        if (!stream) {
++            ogs_error("STREAM has already been removed [%d]", stream_id);
++            break;
++        }
++
++        SWITCH(sbi_message->h.service.name)
++        CASE(OGS_SBI_SERVICE_NAME_NSMF_PDUSESSION)
++            SWITCH(sbi_message->h.resource.component[2])
++            CASE(OGS_SBI_RESOURCE_NAME_MODIFY)
++                smf_nsmf_handle_update_sm_context(sess, stream, sbi_message);
++                break;
++            CASE(OGS_SBI_RESOURCE_NAME_RELEASE)
++                smf_nsmf_handle_release_sm_context(sess, stream, sbi_message);
++                break;
++            DEFAULT
++                ogs_error("Invalid resource name [%s]",
++                            sbi_message->h.resource.component[2]);
++                ogs_assert(true ==
++                    ogs_sbi_server_send_error(stream,
++                        OGS_SBI_HTTP_STATUS_BAD_REQUEST, sbi_message,
++                        "Invalid resource name [%s]",
++                        sbi_message->h.resource.component[2], NULL));
++            END
++            break;
++        DEFAULT
++            ogs_error("Invalid API name [%s]", sbi_message->h.service.name);
++            ogs_assert(true ==
++                ogs_sbi_server_send_error(stream,
++                    OGS_SBI_HTTP_STATUS_BAD_REQUEST, sbi_message,
++                    "Invalid API name", sbi_message->h.service.name, NULL));
++        END
++        break;
++
++    case OGS_EVENT_SBI_CLIENT:
++        sbi_message = e->h.sbi.message;
++        ogs_assert(sbi_message);
++
++        SWITCH(sbi_message->h.service.name)
++        CASE(OGS_SBI_SERVICE_NAME_NAMF_COMM)
++            SWITCH(sbi_message->h.resource.component[0])
++            CASE(OGS_SBI_RESOURCE_NAME_UE_CONTEXTS)
++                smf_namf_comm_handle_n1_n2_message_transfer(
++                        sess, e->h.sbi.state, sbi_message);
++                break;
++            DEFAULT
++                ogs_error("[%s:%d] Invalid resource name [%s]",
++                        smf_ue->supi, sess->psi,
++                        sbi_message->h.resource.component[0]);
++            END
++            break;
++        DEFAULT
++            ogs_error("[%s:%d] Unexpected API [%s] during secondary auth",
++                    smf_ue->supi, sess->psi, sbi_message->h.service.name);
++        END
++        break;
++
++    case SMF_EVT_5GSM_MESSAGE:
++        nas_message = e->nas.message;
++        ogs_assert(nas_message);
++        stream_id = OGS_POINTER_TO_UINT(e->h.sbi.data);
++        stream = ogs_sbi_stream_find_by_id(stream_id);
++        if (!stream) {
++            ogs_error("STREAM has already been removed [%d]", stream_id);
++            break;
++        }
++        ogs_assert(true == ogs_sbi_send_http_status_no_content(stream));
++
++        if (nas_message->gsm.h.message_type ==
++                OGS_NAS_5GS_PDU_SESSION_AUTHENTICATION_COMPLETE) {
++            ogs_nas_eap_message_t *eap = &nas_message->gsm.
++                pdu_session_authentication_complete.eap_message;
++            const uint8_t *p = eap->buffer;
++
++            if (!p || eap->length < 4) {
++                ogs_error("[%s:%d] Missing EAP payload in Authentication "
++                        "Complete", smf_ue->supi, sess->psi);
++                sec_auth_fail(s, sess, NULL, 0);
++                break;
++            }
++            if (!sess->sec_auth.identity) {
++                /* first answer: EAP-Response/Identity (code 2, type 1) */
++                if (eap->length < 6 || p[0] != 2 || p[4] != 1) {
++                    ogs_error("[%s:%d] Expected EAP-Response/Identity",
++                            smf_ue->supi, sess->psi);
++                    sec_auth_fail(s, sess, NULL, 0);
++                    break;
++                }
++                sess->sec_auth.identity = ogs_strndup(
++                        (const char *)p + 5, eap->length - 5);
++                ogs_assert(sess->sec_auth.identity);
++                ogs_info("[%s:%d] Secondary authentication identity [%s]",
++                        smf_ue->supi, sess->psi, sess->sec_auth.identity);
++            }
++            if (smf_eap_relay_send(sess, p, eap->length) != OGS_OK)
++                sec_auth_fail(s, sess, NULL, 0);
++        } else {
++            ogs_error("[%s:%d] Unexpected 5GSM message [%d] during "
++                    "secondary authentication", smf_ue->supi, sess->psi,
++                    nas_message->gsm.h.message_type);
++        }
++        break;
++
++    case SMF_EVT_SEC_AUTH_RELAY: {
++        uint8_t result = SMF_EAP_RELAY_RESULT_ERROR;
++        const uint8_t *state = NULL, *eap = NULL;
++        size_t state_len = 0, eap_len = 0;
++
++        if (smf_eap_relay_parse(e->pkbuf, &result, &state, &state_len,
++                    &eap, &eap_len) != OGS_OK ||
++                state_len > sizeof(sess->sec_auth.state)) {
++            ogs_error("[%s:%d] Invalid relay reply", smf_ue->supi, sess->psi);
++            sec_auth_fail(s, sess, NULL, 0);
++            break;
++        }
++        if (state_len)
++            memcpy(sess->sec_auth.state, state, state_len);
++        sess->sec_auth.state_len = state_len;
++
++        switch (result) {
++        case SMF_EAP_RELAY_RESULT_CHALLENGE:
++            if (!eap_len) {
++                ogs_error("[%s:%d] Access-Challenge without EAP",
++                        smf_ue->supi, sess->psi);
++                sec_auth_fail(s, sess, NULL, 0);
++                break;
++            }
++            sec_auth_send_command(sess, eap, eap_len);
++            break;
++
++        case SMF_EAP_RELAY_RESULT_ACCEPT: {
++            int r;
++            ogs_info("[%s:%d] Secondary authentication succeeded",
++                    smf_ue->supi, sess->psi);
++            sec_auth_keep_result(sess, eap, eap_len);   /* EAP-Success */
++            sess->sec_auth.in_progress = false;
++            sess->sec_auth.state_len = 0;
++            /* TS 23.502 Figure 4.3.2.2.1-1 item 7: SM policy association */
++            r = smf_sbi_discover_and_send(
++                    OGS_SBI_SERVICE_TYPE_NPCF_SMPOLICYCONTROL, NULL,
++                    smf_npcf_smpolicycontrol_build_create, sess, NULL, 0, NULL);
++            ogs_expect(r == OGS_OK);
++            if (r != OGS_OK) {
++                sec_auth_fail(s, sess, NULL, 0);
++                break;
++            }
++            OGS_FSM_TRAN(s, smf_gsm_state_wait_5gc_sm_policy_association);
++            break;
++        }
++
++        case SMF_EAP_RELAY_RESULT_REJECT:
++            ogs_warn("[%s:%d] Secondary authentication rejected",
++                    smf_ue->supi, sess->psi);
++            sec_auth_fail(s, sess, eap, eap_len);       /* EAP-Failure */
++            break;
++
++        default:
++            ogs_error("[%s:%d] Relay error", smf_ue->supi, sess->psi);
++            sec_auth_fail(s, sess, NULL, 0);
++            break;
++        }
++        break;
++    }
++
++    case SMF_EVT_5GSM_TIMER:
++        if (e->h.timer_id == SMF_TIMER_SEC_AUTH_RELAY) {
++            ogs_warn("[%s:%d] No reply from the DN-AAA relay",
++                    smf_ue->supi, sess->psi);
++            sec_auth_fail(s, sess, NULL, 0);
++        } else
++            ogs_error("Unknown timer[%s:%d]",
++                    smf_timer_get_name(e->h.timer_id), e->h.timer_id);
++        break;
++
++    default:
++        ogs_error("No handler for event %s", smf_event_get_name(e));
++        break;
++    }
++}
+ 
+ static uint8_t gtp_cause_from_diameter(uint8_t gtp_version,
+         const uint32_t dia_err, const uint32_t *dia_exp_err)
+@@ -569,6 +864,9 @@ void smf_gsm_state_wait_5gc_sm_policy_association(ogs_fsm_t *s, smf_event_t *e)
+                         sess, stream, sbi_message) == false) {
+                     ogs_error("smf_nudm_sdm_handle_subscription() failed");
+                     OGS_FSM_TRAN(s, smf_gsm_state_exception);
++                } else if (smf_sec_auth_required(sess)) {
++                    /* TS 23.502 Figure 4.3.2.2.1-1 item 6, before the PCF (item 7) */
++                    OGS_FSM_TRAN(s, smf_gsm_state_wait_5gc_sec_auth);
+                 }
+                 break;
+ 
+@@ -829,6 +1127,15 @@ void smf_gsm_state_operational(ogs_fsm_t *s, smf_event_t *e)
+     case OGS_FSM_EXIT_SIG:
+         break;
+ 
++    case SMF_EVT_5GSM_TIMER:
++        switch (e->h.timer_id) {
++        default:
++            ogs_error("Unknown timer[%s:%d]",
++                    smf_timer_get_name(e->h.timer_id), e->h.timer_id);
++            break;
++        }
++        break;
++
+     case SMF_EVT_GN_MESSAGE:
+         gtp1_message = e->gtp1_message;
+         ogs_assert(gtp1_message);
+@@ -1160,6 +1467,15 @@ void smf_gsm_state_operational(ogs_fsm_t *s, smf_event_t *e)
+         }
+ 
+         switch (nas_message->gsm.h.message_type) {
++        case OGS_NAS_5GS_PDU_SESSION_AUTHENTICATION_COMPLETE:
++            /* secondary authentication runs inside establishment
++             * (smf_gsm_state_wait_5gc_sec_auth); no re-authentication of an
++             * established session is implemented */
++            ogs_error("[%s:%d] Authentication Complete outside secondary "
++                    "authentication", smf_ue->supi, sess->psi);
++            ogs_assert(true == ogs_sbi_send_http_status_no_content(stream));
++            break;
++
+         case OGS_NAS_5GS_PDU_SESSION_MODIFICATION_REQUEST:
+             rv = gsm_handle_pdu_session_modification_request(sess, stream,
+                     &nas_message->gsm.pdu_session_modification_request);
+@@ -1253,6 +1569,7 @@ void smf_gsm_state_operational(ogs_fsm_t *s, smf_event_t *e)
+                 ogs_error("[%s:%d] Cannot handle NGAP message",
+                         smf_ue->supi, sess->psi);
+                 OGS_FSM_TRAN(s, smf_gsm_state_exception);
++                break;
+             }
+             break;
+ 
+diff --git a/src/smf/meson.build b/src/smf/meson.build
+index 12599f3bc..2d5173b94 100644
+--- a/src/smf/meson.build
++++ b/src/smf/meson.build
+@@ -62,6 +62,7 @@ libsmf_sources = files('''
+     sbi-path.h
+     gsm-build.h
+     gsm-handler.h
++    radius-client.h
+     nas-path.h
+     ngap-build.h
+     ngap-handler.h
+@@ -101,6 +102,7 @@ libsmf_sources = files('''
+     sbi-path.c
+     gsm-build.c
+     gsm-handler.c
++    radius-client.c
+     nas-path.c
+     ngap-build.c
+     ngap-handler.c
+diff --git a/src/smf/namf-build.h b/src/smf/namf-build.h
+index 448b596bb..700d764f2 100644
+--- a/src/smf/namf-build.h
++++ b/src/smf/namf-build.h
+@@ -17,6 +17,7 @@
+  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
+  */
+ 
++ 
+ #ifndef SMF_NAMF_BUILD_H
+ #define SMF_NAMF_BUILD_H
+ 
+@@ -34,6 +35,7 @@ typedef struct smf_n1_n2_message_transfer_param_s {
+ #define SMF_NETWORK_REQUESTED_PDU_SESSION_RELEASE       4
+ #define SMF_NETWORK_TRIGGERED_SERVICE_REQUEST           5
+ #define SMF_ERROR_INDICATON_RECEIVED_FROM_5G_AN         6
++#define SMF_NETWORK_REQUESTED_SECONDARY_AUTHENTICATION  7
+     int state;
+ 
+     ogs_pkbuf_t *n1smbuf;
+diff --git a/src/smf/namf-handler.c b/src/smf/namf-handler.c
+index c98345681..0235e164a 100644
+--- a/src/smf/namf-handler.c
++++ b/src/smf/namf-handler.c
+@@ -45,7 +45,9 @@ bool smf_namf_comm_handle_n1_n2_message_transfer(
+         break;
+ 
+     case SMF_NETWORK_TRIGGERED_SERVICE_REQUEST:
++    case SMF_NETWORK_REQUESTED_PDU_SESSION_MODIFICATION:
+     case SMF_NETWORK_REQUESTED_QOS_FLOW_MODIFICATION:
++    case SMF_NETWORK_REQUESTED_SECONDARY_AUTHENTICATION:
+         N1N2MessageTransferRspData = recvmsg->N1N2MessageTransferRspData;
+         if (!N1N2MessageTransferRspData) {
+             ogs_error("No N1N2MessageTransferRspData [status:%d]",
+diff --git a/src/smf/nsmf-handler.c b/src/smf/nsmf-handler.c
+index 1f1c32b07..a0b6e31c2 100644
+--- a/src/smf/nsmf-handler.c
++++ b/src/smf/nsmf-handler.c
+@@ -456,7 +456,13 @@ bool smf_nsmf_handle_update_sm_context(
+ 
+         gsm_header = (ogs_nas_5gsm_header_t *)n1smbuf->data;
+         ogs_assert(gsm_header);
+-        sess->pti = gsm_header->procedure_transaction_identity;
++        /* A PDU SESSION AUTHENTICATION COMPLETE carries "no procedure
++         * transaction identity assigned" (TS 24.501 6.3.1); it must not
++         * replace the PTI of the pending establishment, which the Accept /
++         * Reject has to echo. */
++        if (gsm_header->message_type !=
++                OGS_NAS_5GS_PDU_SESSION_AUTHENTICATION_COMPLETE)
++            sess->pti = gsm_header->procedure_transaction_identity;
+ 
+         /*
+          * NOTE : The pkbuf created in the SBI message will be removed
+diff --git a/src/smf/nudm-handler.c b/src/smf/nudm-handler.c
+index 2bc23c1d4..c8d9bdb72 100644
+--- a/src/smf/nudm-handler.c
++++ b/src/smf/nudm-handler.c
+@@ -500,6 +500,15 @@ bool smf_nudm_sdm_handle_subscription(smf_sess_t *sess, ogs_sbi_stream_t *stream
+ 
+     ogs_free(sendmsg.http.location);
+ 
++    /*
++     * TS 23.502 4.3.2.2.1: secondary authentication (item 6) comes after the
++     * Nsmf_PDUSession_CreateSMContext Response (item 5) and before the SM
++     * policy association (item 7). The session FSM starts it and creates the
++     * policy association once it succeeded.
++     */
++    if (smf_sec_auth_required(sess))
++        return true;
++
+     r = smf_sbi_discover_and_send(
+             OGS_SBI_SERVICE_TYPE_NPCF_SMPOLICYCONTROL, NULL,
+             smf_npcf_smpolicycontrol_build_create, sess, stream, 0, NULL);
+diff --git a/src/smf/radius-client.c b/src/smf/radius-client.c
+new file mode 100644
+index 000000000..2c41126eb
+--- /dev/null
++++ b/src/smf/radius-client.c
+@@ -0,0 +1,265 @@
++/*
++ * Secondary Authentication relay client (SMF -> UPF sidecar).
++ *
++ * One persistent UDP socket to the UPF relay, registered in the SMF pollset,
++ * so a slow or lost DN-AAA reply never blocks the SMF event loop. Every
++ * request carries a token (session pool id, per-session sequence number)
++ * that the relay echoes; a reply whose token is not the outstanding request
++ * of a live session (late reply after a timeout, removed session) is
++ * dropped.
++ *
++ * Relay protocol v2 (big endian):
++ *   request : magic 0xE5E5DEAD, version 2, reserved, user_len(1),
++ *             state_len(2), eap_len(2), sess_id(4), seq(4),
++ *             user, state, eap
++ *   reply   : magic 0xE5E5BEEF, version 2, result(1), state_len(2),
++ *             eap_len(2), sess_id(4), seq(4), state, eap
++ */
++
++#include "radius-client.h"
++
++#include "context.h"
++#include "event.h"
++#include "timer.h"
++
++#include <arpa/inet.h>
++#include <errno.h>
++#include <netinet/in.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/socket.h>
++#include <time.h>
++#include <unistd.h>
++
++#define EAP_RELAY_MAGIC_REQ 0xE5E5DEADU
++#define EAP_RELAY_MAGIC_RESP 0xE5E5BEEFU
++#define EAP_RELAY_VERSION 2U
++#define EAP_RELAY_HDR_LEN 18   /* reply: magic(4) ver(1) result(1) lens(4) token(8) */
++
++#define EAP_RELAY_DEFAULT_ADDR "127.0.0.1"
++#define EAP_RELAY_DEFAULT_PORT 3870
++
++#define EAP_RELAY_MAX_USER_LEN 255
++#define EAP_RELAY_MAX_STATE_LEN 2048
++/* EAP-EDHOC method 4 messages are large (message_2 is 6097 B), so the relay
++ * carries multi-kilobyte EAP payloads. */
++#define EAP_RELAY_MAX_EAP_LEN 8192
++#define EAP_RELAY_MAX_PKT 16384
++
++static int g_fd = -1;
++static ogs_poll_t *g_poll = NULL;
++
++/* E4_TIMING=1: "[E4T] smf_relay_tx|smf_relay_rx t_us=... sess=<psi> len=..." */
++static void e4t(const char *tag, int psi, size_t len)
++{
++    static int on = -1;
++    struct timespec ts;
++
++    if (on < 0) {
++        const char *v = getenv("E4_TIMING");
++        on = (v && atoi(v) > 0);
++    }
++    if (!on)
++        return;
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    fprintf(stderr, "[E4T] %s t_us=%llu sess=%d len=%zu\n", tag,
++            (unsigned long long)ts.tv_sec * 1000000ULL +
++            (unsigned long long)(ts.tv_nsec / 1000), psi, len);
++}
++
++static uint16_t get_port_from_env(const char *name, uint16_t default_port)
++{
++    const char *v = getenv(name);
++    long p = 0;
++    char *end = NULL;
++
++    if (!v || !v[0])
++        return default_port;
++
++    p = strtol(v, &end, 10);
++    if (!end || *end != '\0' || p < 1 || p > 65535)
++        return default_port;
++
++    return (uint16_t)p;
++}
++
++static void relay_recv_cb(short when, ogs_socket_t fd, void *data)
++{
++    uint8_t buf[EAP_RELAY_MAX_PKT];
++    ssize_t n;
++
++    (void)when;
++    (void)data;
++
++    /* drain everything that is queued */
++    while ((n = recv(fd, buf, sizeof(buf), MSG_DONTWAIT)) > 0) {
++        uint32_t v32, sess_id, seq;
++        smf_sess_t *sess = NULL;
++        smf_event_t *e = NULL;
++        ogs_pkbuf_t *pkbuf = NULL;
++        int rv;
++
++        if (n < EAP_RELAY_HDR_LEN) {
++            ogs_error("EAP relay: short reply (%zd)", n);
++            continue;
++        }
++        memcpy(&v32, buf, 4);
++        if (ntohl(v32) != EAP_RELAY_MAGIC_RESP || buf[4] != EAP_RELAY_VERSION) {
++            ogs_error("EAP relay: invalid reply header");
++            continue;
++        }
++        memcpy(&v32, buf + 10, 4); sess_id = ntohl(v32);
++        memcpy(&v32, buf + 14, 4); seq = ntohl(v32);
++
++        sess = smf_sess_find_by_id((ogs_pool_id_t)sess_id);
++        if (!sess || !sess->sec_auth.in_progress ||
++                seq != sess->sec_auth.relay_seq) {
++            ogs_warn("EAP relay: stale reply dropped (sess %u seq %u)",
++                    sess_id, seq);
++            continue;
++        }
++        e4t("smf_relay_rx", sess->psi, (size_t)n);
++        ogs_timer_stop(sess->sec_auth.t_relay);
++        sess->sec_auth.relay_seq++;      /* a duplicate is stale from now */
++
++        pkbuf = ogs_pkbuf_alloc(NULL, (int)n);
++        ogs_assert(pkbuf);
++        ogs_pkbuf_put_data(pkbuf, buf, (int)n);
++
++        e = smf_event_new(SMF_EVT_SEC_AUTH_RELAY);
++        ogs_assert(e);
++        e->sess_id = sess->id;
++        e->pkbuf = pkbuf;
++        rv = ogs_queue_push(ogs_app()->queue, e);
++        if (rv != OGS_OK) {
++            ogs_error("ogs_queue_push() failed [%d]", rv);
++            ogs_pkbuf_free(pkbuf);
++            ogs_event_free(e);
++        }
++    }
++}
++
++static int relay_open(void)
++{
++    const char *relay_addr = getenv("OPEN5GS_EAP_RELAY_ADDR");
++    uint16_t relay_port = get_port_from_env("OPEN5GS_EAP_RELAY_PORT",
++            EAP_RELAY_DEFAULT_PORT);
++    struct sockaddr_in dst;
++
++    if (g_fd >= 0)
++        return OGS_OK;
++    if (!relay_addr || !relay_addr[0])
++        relay_addr = EAP_RELAY_DEFAULT_ADDR;
++
++    memset(&dst, 0, sizeof(dst));
++    dst.sin_family = AF_INET;
++    dst.sin_port = htons(relay_port);
++    if (inet_pton(AF_INET, relay_addr, &dst.sin_addr) != 1) {
++        ogs_error("EAP relay: invalid relay address [%s]", relay_addr);
++        return OGS_ERROR;
++    }
++
++    g_fd = socket(AF_INET, SOCK_DGRAM, 0);
++    if (g_fd < 0) {
++        ogs_error("EAP relay: socket() failed (%d)", errno);
++        return OGS_ERROR;
++    }
++    if (connect(g_fd, (struct sockaddr *)&dst, sizeof(dst)) < 0) {
++        ogs_error("EAP relay: connect() failed (%d)", errno);
++        close(g_fd);
++        g_fd = -1;
++        return OGS_ERROR;
++    }
++    g_poll = ogs_pollset_add(ogs_app()->pollset, OGS_POLLIN, g_fd,
++            relay_recv_cb, NULL);
++    ogs_assert(g_poll);
++    ogs_info("EAP relay: persistent socket to %s:%u", relay_addr, relay_port);
++    return OGS_OK;
++}
++
++void smf_eap_relay_close(void)
++{
++    if (g_poll) {
++        ogs_pollset_remove(g_poll);
++        g_poll = NULL;
++    }
++    if (g_fd >= 0) {
++        close(g_fd);
++        g_fd = -1;
++    }
++}
++
++int smf_eap_relay_send(smf_sess_t *sess, const uint8_t *eap, size_t eap_len)
++{
++    uint8_t req[EAP_RELAY_MAX_PKT];
++    size_t req_len = 0, uname_len, state_len;
++    uint32_t v32;
++    uint16_t v16;
++    const char *username;
++
++    ogs_assert(sess);
++    username = sess->sec_auth.identity ? sess->sec_auth.identity : "";
++    uname_len = strlen(username);
++    state_len = sess->sec_auth.state_len;
++
++    if (!eap || uname_len > EAP_RELAY_MAX_USER_LEN ||
++            state_len > EAP_RELAY_MAX_STATE_LEN ||
++            eap_len > EAP_RELAY_MAX_EAP_LEN) {
++        ogs_error("EAP relay: invalid or too large payload");
++        return OGS_ERROR;
++    }
++    if (relay_open() != OGS_OK)
++        return OGS_ERROR;
++
++    sess->sec_auth.relay_seq++;
++
++    v32 = htonl(EAP_RELAY_MAGIC_REQ);
++    memcpy(req + req_len, &v32, 4); req_len += 4;
++    req[req_len++] = EAP_RELAY_VERSION;
++    req[req_len++] = 0;
++    req[req_len++] = (uint8_t)uname_len;
++    v16 = htons((uint16_t)state_len);
++    memcpy(req + req_len, &v16, 2); req_len += 2;
++    v16 = htons((uint16_t)eap_len);
++    memcpy(req + req_len, &v16, 2); req_len += 2;
++    v32 = htonl((uint32_t)sess->id);
++    memcpy(req + req_len, &v32, 4); req_len += 4;
++    v32 = htonl(sess->sec_auth.relay_seq);
++    memcpy(req + req_len, &v32, 4); req_len += 4;
++    memcpy(req + req_len, username, uname_len); req_len += uname_len;
++    if (state_len) {
++        memcpy(req + req_len, sess->sec_auth.state, state_len);
++        req_len += state_len;
++    }
++    memcpy(req + req_len, eap, eap_len); req_len += eap_len;
++
++    e4t("smf_relay_tx", sess->psi, req_len);
++    if (send(g_fd, req, req_len, 0) < 0) {
++        ogs_error("EAP relay: send() failed (%d)", errno);
++        return OGS_ERROR;
++    }
++    ogs_timer_start(sess->sec_auth.t_relay,
++            ogs_time_from_msec(SMF_EAP_RELAY_TIMEOUT_MSEC));
++    return OGS_OK;
++}
++
++int smf_eap_relay_parse(ogs_pkbuf_t *pkbuf, uint8_t *result,
++        const uint8_t **state, size_t *state_len,
++        const uint8_t **eap, size_t *eap_len)
++{
++    const uint8_t *p;
++    uint16_t v16;
++
++    ogs_assert(pkbuf);
++    p = pkbuf->data;
++    if (pkbuf->len < EAP_RELAY_HDR_LEN)
++        return OGS_ERROR;
++    *result = p[5];
++    memcpy(&v16, p + 6, 2); *state_len = ntohs(v16);
++    memcpy(&v16, p + 8, 2); *eap_len = ntohs(v16);
++    if ((size_t)pkbuf->len < EAP_RELAY_HDR_LEN + *state_len + *eap_len)
++        return OGS_ERROR;
++    *state = p + EAP_RELAY_HDR_LEN;
++    *eap = p + EAP_RELAY_HDR_LEN + *state_len;
++    return OGS_OK;
++}
+diff --git a/src/smf/radius-client.h b/src/smf/radius-client.h
+new file mode 100644
+index 000000000..002776e56
+--- /dev/null
++++ b/src/smf/radius-client.h
+@@ -0,0 +1,48 @@
++/*
++ * Secondary Authentication relay client (SMF -> UPF sidecar).
++ *
++ * Non-blocking: one persistent UDP socket to the UPF relay, registered in
++ * the SMF pollset. smf_eap_relay_send() returns at once; the reply is
++ * delivered to the session FSM as SMF_EVT_SEC_AUTH_RELAY (e->pkbuf holds
++ * the reply body, parse it with smf_eap_relay_parse()), and a missing reply
++ * as SMF_EVT_5GSM_TIMER / SMF_TIMER_SEC_AUTH_RELAY.
++ */
++
++#ifndef SMF_RADIUS_CLIENT_H
++#define SMF_RADIUS_CLIENT_H
++
++#include <stddef.h>
++#include <stdint.h>
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++#define SMF_EAP_RELAY_RESULT_ACCEPT 0
++#define SMF_EAP_RELAY_RESULT_REJECT 1
++#define SMF_EAP_RELAY_RESULT_CHALLENGE 2
++#define SMF_EAP_RELAY_RESULT_ERROR 3
++
++/* reply wait in the SMF; the UPF relay waits 2 s for the DN-AAA */
++#define SMF_EAP_RELAY_TIMEOUT_MSEC 2500
++
++typedef struct smf_sess_s smf_sess_t;
++typedef struct ogs_pkbuf_s ogs_pkbuf_t;
++
++/* send one EAP payload of sess (User-Name = sess->sec_auth.identity, RADIUS
++ * State = sess->sec_auth.state) and start sess->sec_auth.t_relay */
++int smf_eap_relay_send(smf_sess_t *sess, const uint8_t *eap, size_t eap_len);
++
++/* parse a reply delivered by SMF_EVT_SEC_AUTH_RELAY; the pointers refer
++ * into pkbuf */
++int smf_eap_relay_parse(ogs_pkbuf_t *pkbuf, uint8_t *result,
++        const uint8_t **state, size_t *state_len,
++        const uint8_t **eap, size_t *eap_len);
++
++void smf_eap_relay_close(void);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* SMF_RADIUS_CLIENT_H */
+diff --git a/src/smf/sbi-path.c b/src/smf/sbi-path.c
+index 18153f3fd..9a0173055 100644
+--- a/src/smf/sbi-path.c
++++ b/src/smf/sbi-path.c
+@@ -283,7 +283,9 @@ void smf_namf_comm_send_n1_n2_pdu_establishment_reject(
+     memset(&param, 0, sizeof(param));
+     param.state = SMF_NETWORK_REQUESTED_PDU_SESSION_RELEASE;
+     param.n1smbuf = gsm_build_pdu_session_establishment_reject(sess,
+-        OGS_5GSM_CAUSE_NETWORK_FAILURE);
++        sess->sec_auth.failed ?
++            OGS_5GSM_CAUSE_USER_AUTHENTICATION_OR_AUTHORIZATION_FAILED :
++            OGS_5GSM_CAUSE_NETWORK_FAILURE);
+     ogs_assert(param.n1smbuf);
+ 
+     smf_namf_comm_send_n1_n2_message_transfer(sess, &param);
+diff --git a/src/smf/smf-sm.c b/src/smf/smf-sm.c
+index 4c161de1b..33323d1b5 100644
+--- a/src/smf/smf-sm.c
++++ b/src/smf/smf-sm.c
+@@ -444,6 +444,28 @@ void smf_state_operational(ogs_fsm_t *s, smf_event_t *e)
+         ogs_fsm_dispatch(&pfcp_node->sm, e);
+         break;
+ 
++    case SMF_EVT_5GSM_TIMER:
++        ogs_assert(e);
++        sess = smf_sess_find_by_id(e->sess_id);
++        if (!sess) {
++            ogs_warn("5GSM timer: session already removed");
++            break;
++        }
++        ogs_fsm_dispatch(&sess->sm, e);
++        break;
++
++    case SMF_EVT_SEC_AUTH_RELAY:
++        ogs_assert(e);
++        pkbuf = e->pkbuf;
++        ogs_assert(pkbuf);
++        sess = smf_sess_find_by_id(e->sess_id);
++        if (sess)
++            ogs_fsm_dispatch(&sess->sm, e);
++        else
++            ogs_warn("EAP relay reply: session already removed");
++        ogs_pkbuf_free(pkbuf);
++        break;
++
+     case OGS_EVENT_SBI_SERVER:
+         sbi_request = e->h.sbi.request;
+         ogs_assert(sbi_request);
+diff --git a/src/smf/smf-sm.h b/src/smf/smf-sm.h
+index 7ef90f731..236c941ff 100644
+--- a/src/smf/smf-sm.h
++++ b/src/smf/smf-sm.h
+@@ -34,6 +34,7 @@ void smf_state_exception(ogs_fsm_t *s, smf_event_t *e);
+ void smf_gsm_state_initial(ogs_fsm_t *s, smf_event_t *e);
+ void smf_gsm_state_final(ogs_fsm_t *s, smf_event_t *e);
+ void smf_gsm_state_wait_epc_auth_initial(ogs_fsm_t *s, smf_event_t *e);
++void smf_gsm_state_wait_5gc_sec_auth(ogs_fsm_t *s, smf_event_t *e);
+ void smf_gsm_state_wait_5gc_sm_policy_association(ogs_fsm_t *s, smf_event_t *e);
+ void smf_gsm_state_wait_pfcp_establishment(ogs_fsm_t *s, smf_event_t *e);
+ void smf_gsm_state_operational(ogs_fsm_t *s, smf_event_t *e);
+diff --git a/src/smf/timer.c b/src/smf/timer.c
+index 0ee2f3ff5..af895fe36 100644
+--- a/src/smf/timer.c
++++ b/src/smf/timer.c
+@@ -44,6 +44,8 @@ const char *smf_timer_get_name(int timer_id)
+         return "SMF_TIMER_PFCP_NO_ESTABLISHMENT_RESPONSE";
+     case SMF_TIMER_PFCP_NO_DELETION_RESPONSE:
+         return "SMF_TIMER_PFCP_NO_DELETION_RESPONSE";
++    case SMF_TIMER_SEC_AUTH_RELAY:
++        return "SMF_TIMER_SEC_AUTH_RELAY";
+     default: 
+        break;
+     }
+@@ -89,3 +91,22 @@ void smf_timer_pfcp_no_heartbeat(void *data)
+ {
+     timer_send_event(SMF_TIMER_PFCP_NO_HEARTBEAT, data);
+ }
++
++void smf_timer_sec_auth_relay(void *data)
++{
++    int rv;
++    smf_event_t *e = NULL;
++    ogs_pool_id_t sess_id = OGS_POINTER_TO_UINT(data);
++
++    e = smf_event_new(SMF_EVT_5GSM_TIMER);
++    ogs_assert(e);
++    e->h.timer_id = SMF_TIMER_SEC_AUTH_RELAY;
++    e->sess_id = sess_id;
++
++    rv = ogs_queue_push(ogs_app()->queue, e);
++    if (rv != OGS_OK) {
++        ogs_error("ogs_queue_push() failed [%d] in %s",
++                (int)rv, smf_timer_get_name(SMF_TIMER_SEC_AUTH_RELAY));
++        ogs_event_free(e);
++    }
++}
+diff --git a/src/smf/timer.h b/src/smf/timer.h
+index 0a3255223..e4afe6aa0 100644
+--- a/src/smf/timer.h
++++ b/src/smf/timer.h
+@@ -34,6 +34,7 @@ typedef enum {
+     SMF_TIMER_PFCP_NO_HEARTBEAT,
+     SMF_TIMER_PFCP_NO_ESTABLISHMENT_RESPONSE,
+     SMF_TIMER_PFCP_NO_DELETION_RESPONSE,
++    SMF_TIMER_SEC_AUTH_RELAY,
+ 
+     MAX_NUM_OF_SMF_TIMER,
+ 
+@@ -43,6 +44,7 @@ const char *smf_timer_get_name(int timer_id);
+ 
+ void smf_timer_pfcp_association(void *data);
+ void smf_timer_pfcp_no_heartbeat(void *data);
++void smf_timer_sec_auth_relay(void *data);
+ 
+ #ifdef __cplusplus
+ }
+diff --git a/src/upf/eap-relay.c b/src/upf/eap-relay.c
+new file mode 100644
+index 000000000..bad2812b8
+--- /dev/null
++++ b/src/upf/eap-relay.c
+@@ -0,0 +1,1059 @@
++/*
++ * Secondary Authentication relay service (UPF sidecar).
++ */
++
++#include "eap-relay.h"
++
++#include "context.h"
++
++#include <arpa/inet.h>
++#include <errno.h>
++#include <netinet/in.h>
++#include <poll.h>
++#include <pthread.h>
++#include <stdbool.h>
++#include <stdint.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/time.h>
++#include <sys/socket.h>
++#include <time.h>
++#include <unistd.h>
++
++#define EAP_RELAY_MAGIC_REQ 0xE5E5DEADU
++#define EAP_RELAY_MAGIC_RESP 0xE5E5BEEFU
++#define EAP_RELAY_VERSION 2U
++
++#define EAP_RELAY_DEFAULT_ADDR "127.0.0.1"
++#define EAP_RELAY_DEFAULT_PORT 3870
++
++#define EAP_RELAY_RESULT_ACCEPT 0
++#define EAP_RELAY_RESULT_REJECT 1
++#define EAP_RELAY_RESULT_CHALLENGE 2
++#define EAP_RELAY_RESULT_ERROR 3
++
++#define RADIUS_CODE_ACCESS_REQUEST 1
++#define RADIUS_CODE_ACCESS_ACCEPT 2
++#define RADIUS_CODE_ACCESS_REJECT 3
++#define RADIUS_CODE_ACCESS_CHALLENGE 11
++
++#define RADIUS_ATTR_USER_NAME 1
++#define RADIUS_ATTR_SERVICE_TYPE 6
++#define RADIUS_ATTR_STATE 24
++#define RADIUS_ATTR_NAS_PORT_TYPE 61
++#define RADIUS_ATTR_EAP_MESSAGE 79
++#define RADIUS_ATTR_MESSAGE_AUTHENTICATOR 80
++
++#define RADIUS_SERVICE_FRAMED_USER 2
++#define RADIUS_NAS_PORT_VIRTUAL 5
++
++#define RADIUS_HEADER_LEN 20
++#define RADIUS_MAX_PACKET_LEN 4096
++#define RADIUS_MAX_ATTR_VALUE 253
++
++#define EAP_CODE_REQUEST 1
++#define EAP_CODE_RESPONSE 2
++#define EAP_TYPE_IDENTITY 1
++#define EAP_TYPE_EDHOC 56
++#define EDHOC_FRAG_FLAG_LEN 0x80
++
++/*
++ * E4_TIMING=1: "[E4T] upf_rad_tx|upf_rad_rx t_us=<CLOCK_MONOTONIC us> sess=0
++ * len=<RADIUS bytes>" on stderr around every Access-Request -> reply, for
++ * benchmark/fullstack_bench.sh.
++ */
++static int e4t_on(void)
++{
++    static int on = -1;
++    if (on < 0) {
++        const char *v = getenv("E4_TIMING");
++        on = (v && atoi(v) > 0);
++    }
++    return on;
++}
++
++static void e4t(const char *tag, size_t len, int code)
++{
++    struct timespec ts;
++    if (!e4t_on())
++        return;
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    fprintf(stderr, "[E4T] %s t_us=%llu sess=0 len=%zu code=%d\n", tag,
++            (unsigned long long)ts.tv_sec * 1000000ULL +
++            (unsigned long long)(ts.tv_nsec / 1000), len, code);
++}
++
++/*
++ * E4_DROP_ONCE=msg3|msg4 (recovery test): lose, once, the Access-Request
++ * that carries the first fragment of EDHOC message_3 (it never reaches the
++ * DN-AAA), or the Access-Challenge that carries message_4 (the DN-AAA has
++ * committed). Nothing is returned to the SMF, which times out as on a real
++ * loss. E4_DROP_ONCE=file:<path> re-arms per session: when a conversation
++ * starts (EAP-Response/Identity) and <path> exists, its content (msg3 or
++ * msg4) arms one drop and the file is removed.
++ * message_3 is recognised as the second UE message with the EDHOC length
++ * flag (message_1 is the first), message_4 as the first EAP-Request with
++ * EDHOC data after message_3 started (the others only acknowledge
++ * fragments).
++ */
++static int g_drop_armed = 0;        /* 0, 3 or 4 */
++static int g_drop_lflag = 0;        /* UE messages started in this conversation */
++
++static void drop_new_conversation(void)
++{
++    const char *v = getenv("E4_DROP_ONCE");
++    static int env_used = 0;
++
++    g_drop_lflag = 0;
++    if (!v || !v[0])
++        return;
++    if (strncmp(v, "file:", 5) == 0) {
++        char buf[16] = {0};
++        FILE *f = fopen(v + 5, "r");
++        if (!f)
++            return;
++        if (fgets(buf, sizeof(buf), f)) {
++            if (strncmp(buf, "msg3", 4) == 0) g_drop_armed = 3;
++            else if (strncmp(buf, "msg4", 4) == 0) g_drop_armed = 4;
++        }
++        fclose(f);
++        unlink(v + 5);
++    } else if (!env_used) {
++        env_used = 1;
++        if (strcmp(v, "msg3") == 0) g_drop_armed = 3;
++        else if (strcmp(v, "msg4") == 0) g_drop_armed = 4;
++    }
++}
++
++/* request side: 1 if this EAP-Response is the dropped message_3 */
++static int drop_request(const uint8_t *eap, size_t eap_len)
++{
++    if (eap_len < 5 || eap[0] != EAP_CODE_RESPONSE)
++        return 0;
++    if (eap[4] == EAP_TYPE_IDENTITY) {
++        drop_new_conversation();
++        return 0;
++    }
++    if (eap[4] != EAP_TYPE_EDHOC || eap_len < 6 || !(eap[5] & EDHOC_FRAG_FLAG_LEN))
++        return 0;
++    g_drop_lflag++;
++    if (g_drop_armed == 3 && g_drop_lflag == 2) {
++        g_drop_armed = 0;
++        return 1;
++    }
++    return 0;
++}
++
++/* reply side: 1 if this EAP-Request is the dropped message_4 */
++static int drop_reply(const uint8_t *eap, size_t eap_len)
++{
++    if (g_drop_armed != 4 || g_drop_lflag < 2)
++        return 0;
++    if (eap_len < 7 || eap[0] != EAP_CODE_REQUEST || eap[4] != EAP_TYPE_EDHOC)
++        return 0;
++    g_drop_armed = 0;
++    return 1;
++}
++
++static int g_sock = -1;
++static pthread_t g_thread;
++static volatile int g_running = 0;
++static uint8_t g_radius_identifier = 0;
++
++typedef struct {
++    uint32_t state[4];
++    uint64_t bit_len;
++    uint8_t buffer[64];
++    size_t buffer_len;
++} md5_ctx_t;
++
++static uint32_t md5_rotl(uint32_t x, uint32_t n)
++{
++    return (x << n) | (x >> (32U - n));
++}
++
++static uint32_t md5_f(uint32_t x, uint32_t y, uint32_t z) { return (x & y) | (~x & z); }
++static uint32_t md5_g(uint32_t x, uint32_t y, uint32_t z) { return (x & z) | (y & ~z); }
++static uint32_t md5_h(uint32_t x, uint32_t y, uint32_t z) { return x ^ y ^ z; }
++static uint32_t md5_i(uint32_t x, uint32_t y, uint32_t z) { return y ^ (x | ~z); }
++static uint16_t get_port_from_env(const char *name, uint16_t default_port);
++
++static void md5_transform(uint32_t state[4], const uint8_t block[64])
++{
++    uint32_t a, b, c, d, m[16];
++    size_t i;
++
++    for (i = 0; i < 16; ++i) {
++        m[i] = (uint32_t)block[i * 4 + 0] |
++               ((uint32_t)block[i * 4 + 1] << 8) |
++               ((uint32_t)block[i * 4 + 2] << 16) |
++               ((uint32_t)block[i * 4 + 3] << 24);
++    }
++
++    a = state[0];
++    b = state[1];
++    c = state[2];
++    d = state[3];
++
++#define MD5_STEP(f, a, b, c, d, x, t, s) \
++    do { \
++        (a) += f((b), (c), (d)) + (x) + (t); \
++        (a) = md5_rotl((a), (s)); \
++        (a) += (b); \
++    } while (0)
++
++    MD5_STEP(md5_f, a, b, c, d, m[0], 0xd76aa478U, 7);
++    MD5_STEP(md5_f, d, a, b, c, m[1], 0xe8c7b756U, 12);
++    MD5_STEP(md5_f, c, d, a, b, m[2], 0x242070dbU, 17);
++    MD5_STEP(md5_f, b, c, d, a, m[3], 0xc1bdceeeU, 22);
++    MD5_STEP(md5_f, a, b, c, d, m[4], 0xf57c0fafU, 7);
++    MD5_STEP(md5_f, d, a, b, c, m[5], 0x4787c62aU, 12);
++    MD5_STEP(md5_f, c, d, a, b, m[6], 0xa8304613U, 17);
++    MD5_STEP(md5_f, b, c, d, a, m[7], 0xfd469501U, 22);
++    MD5_STEP(md5_f, a, b, c, d, m[8], 0x698098d8U, 7);
++    MD5_STEP(md5_f, d, a, b, c, m[9], 0x8b44f7afU, 12);
++    MD5_STEP(md5_f, c, d, a, b, m[10], 0xffff5bb1U, 17);
++    MD5_STEP(md5_f, b, c, d, a, m[11], 0x895cd7beU, 22);
++    MD5_STEP(md5_f, a, b, c, d, m[12], 0x6b901122U, 7);
++    MD5_STEP(md5_f, d, a, b, c, m[13], 0xfd987193U, 12);
++    MD5_STEP(md5_f, c, d, a, b, m[14], 0xa679438eU, 17);
++    MD5_STEP(md5_f, b, c, d, a, m[15], 0x49b40821U, 22);
++
++    MD5_STEP(md5_g, a, b, c, d, m[1], 0xf61e2562U, 5);
++    MD5_STEP(md5_g, d, a, b, c, m[6], 0xc040b340U, 9);
++    MD5_STEP(md5_g, c, d, a, b, m[11], 0x265e5a51U, 14);
++    MD5_STEP(md5_g, b, c, d, a, m[0], 0xe9b6c7aaU, 20);
++    MD5_STEP(md5_g, a, b, c, d, m[5], 0xd62f105dU, 5);
++    MD5_STEP(md5_g, d, a, b, c, m[10], 0x02441453U, 9);
++    MD5_STEP(md5_g, c, d, a, b, m[15], 0xd8a1e681U, 14);
++    MD5_STEP(md5_g, b, c, d, a, m[4], 0xe7d3fbc8U, 20);
++    MD5_STEP(md5_g, a, b, c, d, m[9], 0x21e1cde6U, 5);
++    MD5_STEP(md5_g, d, a, b, c, m[14], 0xc33707d6U, 9);
++    MD5_STEP(md5_g, c, d, a, b, m[3], 0xf4d50d87U, 14);
++    MD5_STEP(md5_g, b, c, d, a, m[8], 0x455a14edU, 20);
++    MD5_STEP(md5_g, a, b, c, d, m[13], 0xa9e3e905U, 5);
++    MD5_STEP(md5_g, d, a, b, c, m[2], 0xfcefa3f8U, 9);
++    MD5_STEP(md5_g, c, d, a, b, m[7], 0x676f02d9U, 14);
++    MD5_STEP(md5_g, b, c, d, a, m[12], 0x8d2a4c8aU, 20);
++
++    MD5_STEP(md5_h, a, b, c, d, m[5], 0xfffa3942U, 4);
++    MD5_STEP(md5_h, d, a, b, c, m[8], 0x8771f681U, 11);
++    MD5_STEP(md5_h, c, d, a, b, m[11], 0x6d9d6122U, 16);
++    MD5_STEP(md5_h, b, c, d, a, m[14], 0xfde5380cU, 23);
++    MD5_STEP(md5_h, a, b, c, d, m[1], 0xa4beea44U, 4);
++    MD5_STEP(md5_h, d, a, b, c, m[4], 0x4bdecfa9U, 11);
++    MD5_STEP(md5_h, c, d, a, b, m[7], 0xf6bb4b60U, 16);
++    MD5_STEP(md5_h, b, c, d, a, m[10], 0xbebfbc70U, 23);
++    MD5_STEP(md5_h, a, b, c, d, m[13], 0x289b7ec6U, 4);
++    MD5_STEP(md5_h, d, a, b, c, m[0], 0xeaa127faU, 11);
++    MD5_STEP(md5_h, c, d, a, b, m[3], 0xd4ef3085U, 16);
++    MD5_STEP(md5_h, b, c, d, a, m[6], 0x04881d05U, 23);
++    MD5_STEP(md5_h, a, b, c, d, m[9], 0xd9d4d039U, 4);
++    MD5_STEP(md5_h, d, a, b, c, m[12], 0xe6db99e5U, 11);
++    MD5_STEP(md5_h, c, d, a, b, m[15], 0x1fa27cf8U, 16);
++    MD5_STEP(md5_h, b, c, d, a, m[2], 0xc4ac5665U, 23);
++
++    MD5_STEP(md5_i, a, b, c, d, m[0], 0xf4292244U, 6);
++    MD5_STEP(md5_i, d, a, b, c, m[7], 0x432aff97U, 10);
++    MD5_STEP(md5_i, c, d, a, b, m[14], 0xab9423a7U, 15);
++    MD5_STEP(md5_i, b, c, d, a, m[5], 0xfc93a039U, 21);
++    MD5_STEP(md5_i, a, b, c, d, m[12], 0x655b59c3U, 6);
++    MD5_STEP(md5_i, d, a, b, c, m[3], 0x8f0ccc92U, 10);
++    MD5_STEP(md5_i, c, d, a, b, m[10], 0xffeff47dU, 15);
++    MD5_STEP(md5_i, b, c, d, a, m[1], 0x85845dd1U, 21);
++    MD5_STEP(md5_i, a, b, c, d, m[8], 0x6fa87e4fU, 6);
++    MD5_STEP(md5_i, d, a, b, c, m[15], 0xfe2ce6e0U, 10);
++    MD5_STEP(md5_i, c, d, a, b, m[6], 0xa3014314U, 15);
++    MD5_STEP(md5_i, b, c, d, a, m[13], 0x4e0811a1U, 21);
++    MD5_STEP(md5_i, a, b, c, d, m[4], 0xf7537e82U, 6);
++    MD5_STEP(md5_i, d, a, b, c, m[11], 0xbd3af235U, 10);
++    MD5_STEP(md5_i, c, d, a, b, m[2], 0x2ad7d2bbU, 15);
++    MD5_STEP(md5_i, b, c, d, a, m[9], 0xeb86d391U, 21);
++
++#undef MD5_STEP
++
++    state[0] += a;
++    state[1] += b;
++    state[2] += c;
++    state[3] += d;
++}
++
++static void md5_init(md5_ctx_t *ctx)
++{
++    ctx->state[0] = 0x67452301U;
++    ctx->state[1] = 0xefcdab89U;
++    ctx->state[2] = 0x98badcfeU;
++    ctx->state[3] = 0x10325476U;
++    ctx->bit_len = 0;
++    ctx->buffer_len = 0;
++}
++
++static void md5_update(md5_ctx_t *ctx, const uint8_t *data, size_t len)
++{
++    size_t i;
++    size_t space;
++
++    if (!data || len == 0)
++        return;
++
++    ctx->bit_len += (uint64_t)len * 8U;
++
++    i = 0;
++    if (ctx->buffer_len > 0) {
++        space = 64U - ctx->buffer_len;
++        if (len < space) {
++            memcpy(ctx->buffer + ctx->buffer_len, data, len);
++            ctx->buffer_len += len;
++            return;
++        }
++
++        memcpy(ctx->buffer + ctx->buffer_len, data, space);
++        md5_transform(ctx->state, ctx->buffer);
++        ctx->buffer_len = 0;
++        i += space;
++    }
++
++    while (i + 63 < len) {
++        md5_transform(ctx->state, data + i);
++        i += 64;
++    }
++
++    if (i < len) {
++        ctx->buffer_len = len - i;
++        memcpy(ctx->buffer, data + i, ctx->buffer_len);
++    }
++}
++
++static void md5_final(md5_ctx_t *ctx, uint8_t out[16])
++{
++    size_t i;
++    size_t pad_len;
++    uint8_t pad[128];
++    uint8_t len_le[8];
++    uint32_t v;
++    uint64_t bit_len;
++
++    bit_len = ctx->bit_len;
++    pad[0] = 0x80;
++    memset(pad + 1, 0, sizeof(pad) - 1);
++
++    for (i = 0; i < 8; ++i) {
++        len_le[i] = (uint8_t)((bit_len >> (8U * i)) & 0xffU);
++    }
++
++    if (ctx->buffer_len < 56U)
++        pad_len = 56U - ctx->buffer_len;
++    else
++        pad_len = 120U - ctx->buffer_len;
++
++    md5_update(ctx, pad, pad_len);
++    ctx->bit_len = bit_len;
++    md5_update(ctx, len_le, sizeof(len_le));
++    ctx->bit_len = bit_len;
++    for (i = 0; i < 4; ++i) {
++        v = ctx->state[i];
++        out[i * 4 + 0] = (uint8_t)(v & 0xffU);
++        out[i * 4 + 1] = (uint8_t)((v >> 8U) & 0xffU);
++        out[i * 4 + 2] = (uint8_t)((v >> 16U) & 0xffU);
++        out[i * 4 + 3] = (uint8_t)((v >> 24U) & 0xffU);
++    }
++}
++
++static void md5_hash(const uint8_t *data, size_t len, uint8_t out[16])
++{
++    md5_ctx_t ctx;
++
++    md5_init(&ctx);
++    md5_update(&ctx, data, len);
++    md5_final(&ctx, out);
++}
++
++static void hmac_md5(const uint8_t *key, size_t key_len,
++        const uint8_t *data, size_t data_len, uint8_t out[16])
++{
++    uint8_t k_ipad[64];
++    uint8_t k_opad[64];
++    uint8_t tk[16];
++    size_t i;
++    md5_ctx_t ctx;
++
++    if (key_len > 64U) {
++        md5_hash(key, key_len, tk);
++        key = tk;
++        key_len = sizeof(tk);
++    }
++
++    memset(k_ipad, 0x36, sizeof(k_ipad));
++    memset(k_opad, 0x5c, sizeof(k_opad));
++    for (i = 0; i < key_len; ++i) {
++        k_ipad[i] ^= key[i];
++        k_opad[i] ^= key[i];
++    }
++
++    md5_init(&ctx);
++    md5_update(&ctx, k_ipad, sizeof(k_ipad));
++    md5_update(&ctx, data, data_len);
++    md5_final(&ctx, tk);
++
++    md5_init(&ctx);
++    md5_update(&ctx, k_opad, sizeof(k_opad));
++    md5_update(&ctx, tk, sizeof(tk));
++    md5_final(&ctx, out);
++}
++
++static void radius_random_bytes(uint8_t *out, size_t len)
++{
++    static int seeded = 0;
++    size_t i;
++
++    if (!seeded) {
++        srand((unsigned int)time(NULL) ^ (unsigned int)getpid());
++        seeded = 1;
++    }
++
++    for (i = 0; i < len; ++i)
++        out[i] = (uint8_t)(rand() & 0xff);
++}
++
++static int radius_append_attr(uint8_t *buf, size_t cap, size_t *pos,
++        uint8_t type, const uint8_t *data, size_t data_len)
++{
++    size_t chunk;
++
++    while (data_len > 0) {
++        chunk = (data_len > RADIUS_MAX_ATTR_VALUE) ? RADIUS_MAX_ATTR_VALUE : data_len;
++        if (*pos + 2U + chunk > cap)
++            return -1;
++
++        buf[*pos + 0] = type;
++        buf[*pos + 1] = (uint8_t)(2U + chunk);
++        memcpy(buf + *pos + 2, data, chunk);
++        *pos += 2U + chunk;
++        data += chunk;
++        data_len -= chunk;
++    }
++
++    return 0;
++}
++
++static int radius_append_u16_attr(uint8_t *buf, size_t cap, size_t *pos,
++        uint8_t type, uint16_t value)
++{
++    uint8_t data[2];
++    data[0] = (uint8_t)((value >> 8U) & 0xffU);
++    data[1] = (uint8_t)(value & 0xffU);
++    return radius_append_attr(buf, cap, pos, type, data, sizeof(data));
++}
++
++static int radius_build_request(const char *username,
++        const uint8_t *state, size_t state_len,
++        const uint8_t *eap, size_t eap_len,
++        const uint8_t *secret, size_t secret_len,
++        uint8_t *req, size_t req_cap,
++        size_t *req_len)
++{
++    size_t pos = 0;
++    size_t username_len;
++    size_t ma_pos;
++    uint16_t len_be;
++    uint8_t auth[16];
++    uint8_t digest[16];
++
++    if (!username || !eap || !req || !req_len || !secret)
++        return -1;
++
++    username_len = strlen(username);
++    if (username_len > RADIUS_MAX_ATTR_VALUE)
++        return -1;
++
++    req[pos++] = RADIUS_CODE_ACCESS_REQUEST;
++    if (RADIUS_HEADER_LEN + 2U + username_len + 2U + 2U + eap_len + 18U > req_cap)
++        return -1;
++    req[pos++] = ++g_radius_identifier;
++    req[pos++] = 0;
++    req[pos++] = 0;
++
++    radius_random_bytes(auth, sizeof(auth));
++    memcpy(req + pos, auth, sizeof(auth));
++    pos += sizeof(auth);
++
++    if (radius_append_attr(req, req_cap, &pos, RADIUS_ATTR_USER_NAME,
++                (const uint8_t *)username, username_len) != 0)
++        return -1;
++
++    if (radius_append_u16_attr(req, req_cap, &pos, RADIUS_ATTR_SERVICE_TYPE,
++                RADIUS_SERVICE_FRAMED_USER) != 0)
++        return -1;
++
++    if (radius_append_u16_attr(req, req_cap, &pos, RADIUS_ATTR_NAS_PORT_TYPE,
++                RADIUS_NAS_PORT_VIRTUAL) != 0)
++        return -1;
++
++    if (state && state_len > 0) {
++        if (radius_append_attr(req, req_cap, &pos, RADIUS_ATTR_STATE, state, state_len) != 0)
++            return -1;
++    }
++
++    if (radius_append_attr(req, req_cap, &pos, RADIUS_ATTR_EAP_MESSAGE, eap, eap_len) != 0)
++        return -1;
++
++    ma_pos = pos + 2U;
++    if (pos + 18U > req_cap)
++        return -1;
++    req[pos++] = RADIUS_ATTR_MESSAGE_AUTHENTICATOR;
++    req[pos++] = 18;
++    memset(req + pos, 0, 16);
++    pos += 16;
++
++    if (pos > RADIUS_MAX_PACKET_LEN)
++        return -1;
++
++    len_be = htons((uint16_t)pos);
++    memcpy(req + 2, &len_be, sizeof(len_be));
++
++    hmac_md5(secret, secret_len, req, pos, digest);
++    memcpy(req + ma_pos, digest, sizeof(digest));
++
++    *req_len = pos;
++    return 0;
++}
++
++static int radius_parse_response(const uint8_t *resp, size_t resp_len,
++        uint8_t *out_result,
++        uint8_t *out_state, size_t out_state_cap, size_t *out_state_len,
++        uint8_t *out_eap, size_t out_eap_cap, size_t *out_eap_len)
++{
++    size_t pos = 0;
++    size_t state_pos = 0;
++    size_t eap_pos = 0;
++    uint16_t packet_len = 0;
++    uint8_t code;
++
++    if (!resp || resp_len < RADIUS_HEADER_LEN || !out_result || !out_state_len || !out_eap_len)
++        return -1;
++
++    code = resp[0];
++    packet_len = (uint16_t)(((uint16_t)resp[2] << 8U) | (uint16_t)resp[3]);
++    if (packet_len > resp_len || packet_len < RADIUS_HEADER_LEN)
++        return -1;
++
++    pos = RADIUS_HEADER_LEN;
++    while (pos + 2U <= packet_len) {
++        uint8_t type = resp[pos];
++        uint8_t alen = resp[pos + 1];
++        size_t data_len;
++
++        if (alen < 2U || pos + alen > packet_len)
++            return -1;
++
++        data_len = (size_t)alen - 2U;
++        if (type == RADIUS_ATTR_STATE) {
++            if (state_pos + data_len > out_state_cap)
++                return -1;
++            if (data_len > 0 && out_state)
++                memcpy(out_state + state_pos, resp + pos + 2, data_len);
++            state_pos += data_len;
++        } else if (type == RADIUS_ATTR_EAP_MESSAGE) {
++            if (eap_pos + data_len > out_eap_cap)
++                return -1;
++            if (data_len > 0 && out_eap)
++                memcpy(out_eap + eap_pos, resp + pos + 2, data_len);
++            eap_pos += data_len;
++        }
++
++        pos += alen;
++    }
++
++    *out_state_len = state_pos;
++    *out_eap_len = eap_pos;
++
++    if (code == RADIUS_CODE_ACCESS_ACCEPT)
++        *out_result = EAP_RELAY_RESULT_ACCEPT;
++    else if (code == RADIUS_CODE_ACCESS_REJECT)
++        *out_result = EAP_RELAY_RESULT_REJECT;
++    else if (code == RADIUS_CODE_ACCESS_CHALLENGE)
++        *out_result = EAP_RELAY_RESULT_CHALLENGE;
++    else
++        return -1;
++
++    return 0;
++}
++
++static int radius_verify_response(const uint8_t *req, size_t req_len,
++        const uint8_t *resp, size_t resp_len,
++        const uint8_t *secret, size_t secret_len)
++{
++    uint16_t packet_len;
++    size_t pos;
++    int has_eap = 0;
++    int ma_off = -1;
++    uint8_t tmp[RADIUS_MAX_PACKET_LEN];
++    uint8_t digest[16];
++    md5_ctx_t ctx;
++
++    if (!req || !resp || !secret)
++        return -1;
++
++    if (req_len < RADIUS_HEADER_LEN || resp_len < RADIUS_HEADER_LEN)
++        return -1;
++
++    if (resp[1] != req[1]) {
++        ogs_error("radius_verify_response: identifier mismatch (req=%u resp=%u)",
++                req[1], resp[1]);
++        return -1;
++    }
++
++    packet_len = (uint16_t)(((uint16_t)resp[2] << 8U) | (uint16_t)resp[3]);
++    if (packet_len < RADIUS_HEADER_LEN || packet_len > resp_len || packet_len > RADIUS_MAX_PACKET_LEN)
++        return -1;
++
++    memcpy(tmp, resp, packet_len);
++    memcpy(tmp + 4, req + 4, 16);
++
++    pos = RADIUS_HEADER_LEN;
++    while (pos + 2U <= packet_len) {
++        uint8_t type = tmp[pos];
++        uint8_t alen = tmp[pos + 1];
++
++        if (alen < 2U || pos + alen > packet_len)
++            return -1;
++
++        if (type == RADIUS_ATTR_EAP_MESSAGE)
++            has_eap = 1;
++
++        if (type == RADIUS_ATTR_MESSAGE_AUTHENTICATOR) {
++            if (alen != 18U) {
++                ogs_error("radius_verify_response: invalid Message-Authenticator length");
++                return -1;
++            }
++            if (ma_off >= 0) {
++                ogs_error("radius_verify_response: duplicate Message-Authenticator");
++                return -1;
++            }
++            ma_off = (int)pos + 2;
++        }
++
++        pos += alen;
++    }
++
++    if (has_eap && ma_off < 0) {
++        ogs_error("radius_verify_response: missing Message-Authenticator in EAP response");
++        return -1;
++    }
++
++    if (ma_off >= 0) {
++        uint8_t recv_ma[16];
++
++        memcpy(recv_ma, tmp + ma_off, sizeof(recv_ma));
++        memset(tmp + ma_off, 0, sizeof(recv_ma));
++        hmac_md5(secret, secret_len, tmp, packet_len, digest);
++        if (memcmp(recv_ma, digest, sizeof(recv_ma)) != 0) {
++            ogs_error("radius_verify_response: Message-Authenticator verification failed");
++            return -1;
++        }
++        memcpy(tmp + ma_off, recv_ma, sizeof(recv_ma));
++    }
++
++    md5_init(&ctx);
++    md5_update(&ctx, tmp, packet_len);
++    md5_update(&ctx, secret, secret_len);
++    md5_final(&ctx, digest);
++
++    if (memcmp(digest, resp + 4, 16) != 0) {
++        ogs_error("radius_verify_response: Response Authenticator verification failed");
++        return -1;
++    }
++
++    return 0;
++}
++
++/*
++ * One persistent UDP socket to the DN-AAA (opened at start, connected). Each
++ * Access-Request gets the next RADIUS Identifier; a reply counts only if its
++ * Identifier and Response Authenticator match the outstanding request, any
++ * other (late reply to an earlier, timed-out request) is dropped. The wait
++ * for the matching reply is 2 s.
++ */
++static int g_rad_fd = -1;
++static const uint8_t *g_secret;
++static size_t g_secret_len;
++
++static int radius_open(void)
++{
++    const char *radius_addr;
++    const char *secret_env;
++    uint16_t radius_port;
++    struct sockaddr_in dst;
++
++    radius_addr = getenv("OPEN5GS_RADIUS_ADDR");
++    if (!radius_addr || !radius_addr[0])
++        radius_addr = getenv("OPEN5GS_RADIUS_SERVER");
++    if (!radius_addr || !radius_addr[0])
++        radius_addr = "127.0.0.1";
++
++    secret_env = getenv("OPEN5GS_RADIUS_SECRET");
++    if (!secret_env || !secret_env[0])
++        secret_env = "testing123";
++    g_secret = (const uint8_t *)secret_env;
++    g_secret_len = strlen(secret_env);
++
++    radius_port = get_port_from_env("OPEN5GS_RADIUS_PORT", 1812);
++
++    memset(&dst, 0, sizeof(dst));
++    dst.sin_family = AF_INET;
++    dst.sin_port = htons(radius_port);
++    if (inet_pton(AF_INET, radius_addr, &dst.sin_addr) != 1) {
++        ogs_error("radius_open: invalid RADIUS address [%s]", radius_addr);
++        return -1;
++    }
++
++    g_rad_fd = socket(AF_INET, SOCK_DGRAM, 0);
++    if (g_rad_fd < 0) {
++        ogs_error("radius_open: socket() failed (%d)", errno);
++        return -1;
++    }
++    if (connect(g_rad_fd, (struct sockaddr *)&dst, sizeof(dst)) < 0) {
++        ogs_error("radius_open: connect() failed (%d)", errno);
++        close(g_rad_fd);
++        g_rad_fd = -1;
++        return -1;
++    }
++    ogs_info("UPF EAP relay: RADIUS socket to %s:%u", radius_addr, radius_port);
++    return 0;
++}
++
++static int64_t mono_ms(void)
++{
++    struct timespec ts;
++    clock_gettime(CLOCK_MONOTONIC, &ts);
++    return (int64_t)ts.tv_sec * 1000 + ts.tv_nsec / 1000000;
++}
++
++static int radius_exchange(const char *username,
++        const uint8_t *state, size_t state_len,
++        const uint8_t *eap, size_t eap_len,
++        uint8_t *out_result,
++        uint8_t *out_state, size_t out_state_cap, size_t *out_state_len,
++        uint8_t *out_eap, size_t out_eap_cap, size_t *out_eap_len)
++{
++    uint8_t req[8192];
++    uint8_t resp[8192];
++    size_t req_len = 0;
++    int64_t deadline;
++
++    if (g_rad_fd < 0)
++        return -1;
++
++    if (radius_build_request(username, state, state_len, eap, eap_len,
++                g_secret, g_secret_len, req, sizeof(req), &req_len) != 0) {
++        ogs_error("radius_exchange: failed to build Access-Request");
++        return -1;
++    }
++
++    e4t("upf_rad_tx", req_len, req[0]);
++    if (send(g_rad_fd, req, req_len, 0) < 0) {
++        ogs_error("radius_exchange: send() failed (%d)", errno);
++        return -1;
++    }
++
++    deadline = mono_ms() + 2000;
++    for (;;) {
++        struct pollfd pfd = { g_rad_fd, POLLIN, 0 };
++        int64_t left = deadline - mono_ms();
++        ssize_t n;
++        int pr;
++
++        if (left <= 0) {
++            ogs_warn("radius_exchange: no reply from the DN-AAA in 2 s");
++            return -1;
++        }
++        pr = poll(&pfd, 1, (int)left);
++        if (pr < 0 && errno == EINTR)
++            continue;
++        if (pr <= 0)
++            continue;               /* re-check the deadline */
++        n = recv(g_rad_fd, resp, sizeof(resp), 0);
++        if (n < 0) {
++            if (errno == EINTR || errno == EAGAIN)
++                continue;
++            ogs_error("radius_exchange: recv() failed (%d)", errno);
++            return -1;
++        }
++        if ((size_t)n < RADIUS_HEADER_LEN || resp[1] != req[1] ||
++                radius_verify_response(req, req_len, resp, (size_t)n,
++                    g_secret, g_secret_len) != 0) {
++            ogs_warn("radius_exchange: stale or invalid reply dropped "
++                    "(id %u, expected %u)", n > 1 ? resp[1] : 0, req[1]);
++            continue;
++        }
++        e4t("upf_rad_rx", (size_t)n, resp[0]);
++        if (radius_parse_response(resp, (size_t)n, out_result,
++                    out_state, out_state_cap, out_state_len,
++                    out_eap, out_eap_cap, out_eap_len) != 0) {
++            ogs_error("radius_exchange: invalid response packet");
++            return -1;
++        }
++        return 0;
++    }
++}
++
++static uint16_t get_port_from_env(const char *name, uint16_t default_port)
++{
++    const char *v = getenv(name);
++    long p = 0;
++    char *end = NULL;
++
++    if (!v || !v[0])
++        return default_port;
++
++    p = strtol(v, &end, 10);
++    if (!end || *end != '\0' || p < 1 || p > 65535)
++        return default_port;
++
++    return (uint16_t)p;
++}
++
++/* relay protocol v2 reply: magic, version, result, state_len, eap_len,
++ * token (sess_id, seq echoed from the request), state, eap */
++static void write_response(const uint8_t result, const uint8_t token[8],
++        const uint8_t *state, uint16_t state_len,
++        const uint8_t *eap, uint16_t eap_len,
++        uint8_t *out, size_t *out_len)
++{
++    uint32_t v32 = htonl(EAP_RELAY_MAGIC_RESP);
++    uint16_t v16 = 0;
++    size_t pos = 0;
++
++    memcpy(out + pos, &v32, sizeof(v32));
++    pos += sizeof(v32);
++
++    out[pos++] = EAP_RELAY_VERSION;
++    out[pos++] = result;
++
++    v16 = htons(state_len);
++    memcpy(out + pos, &v16, sizeof(v16));
++    pos += sizeof(v16);
++
++    v16 = htons(eap_len);
++    memcpy(out + pos, &v16, sizeof(v16));
++    pos += sizeof(v16);
++
++    memcpy(out + pos, token, 8);
++    pos += 8;
++
++    if (state_len && state) {
++        memcpy(out + pos, state, state_len);
++        pos += state_len;
++    }
++
++    if (eap_len && eap) {
++        memcpy(out + pos, eap, eap_len);
++        pos += eap_len;
++    }
++
++    *out_len = pos;
++}
++
++/* relay protocol v2 request: magic, version, reserved, user_len,
++ * state_len, eap_len, token (sess_id, seq), user, state, eap */
++static void process_req(const uint8_t *buf, size_t len,
++        uint8_t *resp, size_t *resp_len)
++{
++    static const uint8_t no_token[8] = { 0 };
++    size_t pos = 0;
++    uint32_t v32 = 0;
++    uint16_t state_len = 0;
++    uint16_t eap_len = 0;
++    uint8_t version = 0;
++    uint8_t uname_len = 0;
++    const uint8_t *token = no_token;
++    const uint8_t *state = NULL;
++    const uint8_t *eap = NULL;
++    size_t need = 0;
++    char username_buf[256];
++    uint8_t result = EAP_RELAY_RESULT_ERROR;
++    uint8_t radius_state[2048];
++    uint8_t radius_eap[8192];
++    size_t radius_state_len = 0;
++    size_t radius_eap_len = 0;
++
++    if (len < 19) {
++        write_response(EAP_RELAY_RESULT_ERROR, token, NULL, 0, NULL, 0, resp, resp_len);
++        return;
++    }
++
++    memcpy(&v32, buf + pos, sizeof(v32));
++    pos += sizeof(v32);
++    version = buf[pos++];
++    (void)buf[pos++]; /* reserved */
++    uname_len = buf[pos++];
++
++    memcpy(&state_len, buf + pos, sizeof(state_len));
++    pos += sizeof(state_len);
++    state_len = ntohs(state_len);
++
++    memcpy(&eap_len, buf + pos, sizeof(eap_len));
++    pos += sizeof(eap_len);
++    eap_len = ntohs(eap_len);
++
++    token = buf + pos;
++    pos += 8;
++
++    if (ntohl(v32) != EAP_RELAY_MAGIC_REQ || version != EAP_RELAY_VERSION) {
++        write_response(EAP_RELAY_RESULT_ERROR, token, NULL, 0, NULL, 0, resp, resp_len);
++        return;
++    }
++
++    need = pos + (size_t)uname_len + state_len + eap_len;
++    if (len < need) {
++        write_response(EAP_RELAY_RESULT_ERROR, token, NULL, 0, NULL, 0, resp, resp_len);
++        return;
++    }
++
++    memset(username_buf, 0, sizeof(username_buf));
++    memcpy(username_buf, buf + pos, uname_len);
++    pos += uname_len;
++    state = buf + pos;
++    pos += state_len;
++    eap = buf + pos;
++
++    if (drop_request(eap, eap_len)) {
++        ogs_warn("E4_DROP_ONCE: message_3 dropped before the DN-AAA");
++        e4t("upf_drop", eap_len, 3);
++        *resp_len = 0;
++        return;
++    }
++
++    if (radius_exchange(username_buf, state, state_len, eap, eap_len,
++                &result,
++                radius_state, sizeof(radius_state), &radius_state_len,
++                radius_eap, sizeof(radius_eap), &radius_eap_len) != 0) {
++        write_response(EAP_RELAY_RESULT_ERROR, token, NULL, 0, NULL, 0, resp, resp_len);
++        return;
++    }
++
++    if (drop_reply(radius_eap, radius_eap_len)) {
++        ogs_warn("E4_DROP_ONCE: message_4 dropped after the DN-AAA committed");
++        e4t("upf_drop", radius_eap_len, 4);
++        *resp_len = 0;
++        return;
++    }
++
++    write_response(result, token,
++            radius_state_len ? radius_state : NULL, (uint16_t)radius_state_len,
++            radius_eap_len ? radius_eap : NULL, (uint16_t)radius_eap_len,
++            resp, resp_len);
++}
++
++static void *relay_main(void *unused)
++{
++    uint8_t req[16384];
++    uint8_t resp[16384];
++
++    (void)unused;
++
++    while (g_running) {
++        struct sockaddr_in from;
++        socklen_t from_len = sizeof(from);
++        ssize_t n = recvfrom(g_sock, req, sizeof(req), 0,
++                (struct sockaddr *)&from, &from_len);
++        size_t resp_len = 0;
++
++        if (n < 0) {
++            if (errno == EINTR)
++                continue;
++            if (!g_running)
++                break;
++            continue;
++        }
++        if (n == 0 && !g_running)
++            break;
++        e4t("upf_req_rx", (size_t)n, 0);
++
++        process_req(req, (size_t)n, resp, &resp_len);
++        if (resp_len > 0) {
++            e4t("upf_resp_tx", resp_len, resp[5]);
++            (void)sendto(g_sock, resp, resp_len, 0,
++                    (struct sockaddr *)&from, from_len);
++        }
++    }
++
++    return NULL;
++}
++
++int upf_eap_relay_start(void)
++{
++    struct sockaddr_in addr;
++    const char *bind_addr = getenv("OPEN5GS_EAP_RELAY_ADDR");
++    uint16_t bind_port = get_port_from_env("OPEN5GS_EAP_RELAY_PORT",
++            EAP_RELAY_DEFAULT_PORT);
++
++    if (g_running)
++        return OGS_OK;
++
++    if (!bind_addr || !bind_addr[0])
++        bind_addr = EAP_RELAY_DEFAULT_ADDR;
++
++    if (radius_open() != 0)
++        return OGS_ERROR;
++
++    g_sock = socket(AF_INET, SOCK_DGRAM, 0);
++    if (g_sock < 0) {
++        ogs_error("upf_eap_relay_start: socket() failed (%d)", errno);
++        return OGS_ERROR;
++    }
++
++    memset(&addr, 0, sizeof(addr));
++    addr.sin_family = AF_INET;
++    addr.sin_port = htons(bind_port);
++    if (inet_pton(AF_INET, bind_addr, &addr.sin_addr) != 1) {
++        ogs_error("upf_eap_relay_start: invalid bind address [%s]", bind_addr);
++        close(g_sock);
++        g_sock = -1;
++        return OGS_ERROR;
++    }
++
++    if (bind(g_sock, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
++        ogs_error("upf_eap_relay_start: bind() failed (%d)", errno);
++        close(g_sock);
++        g_sock = -1;
++        return OGS_ERROR;
++    }
++
++    g_running = 1;
++    if (pthread_create(&g_thread, NULL, relay_main, NULL) != 0) {
++        ogs_error("upf_eap_relay_start: pthread_create() failed");
++        g_running = 0;
++        close(g_sock);
++        g_sock = -1;
++        return OGS_ERROR;
++    }
++
++    ogs_info("UPF EAP relay started on %s:%u", bind_addr, bind_port);
++    return OGS_OK;
++}
++
++void upf_eap_relay_stop(void)
++{
++    if (!g_running)
++        return;
++
++    g_running = 0;
++    /* shutdown() wakes the relay thread blocked in recvfrom(); close()
++     * alone does not, and the join would hang */
++    if (g_sock >= 0)
++        shutdown(g_sock, SHUT_RDWR);
++    if (g_rad_fd >= 0)
++        shutdown(g_rad_fd, SHUT_RDWR);
++
++    (void)pthread_join(g_thread, NULL);
++    if (g_sock >= 0) {
++        close(g_sock);
++        g_sock = -1;
++    }
++    if (g_rad_fd >= 0) {
++        close(g_rad_fd);
++        g_rad_fd = -1;
++    }
++    ogs_info("UPF EAP relay stopped");
++}
+diff --git a/src/upf/eap-relay.h b/src/upf/eap-relay.h
+new file mode 100644
+index 000000000..d8d2069e5
+--- /dev/null
++++ b/src/upf/eap-relay.h
+@@ -0,0 +1,19 @@
++/*
++ * Secondary Authentication relay service (UPF sidecar).
++ */
++
++#ifndef UPF_EAP_RELAY_H
++#define UPF_EAP_RELAY_H
++
++#ifdef __cplusplus
++extern "C" {
++#endif
++
++int upf_eap_relay_start(void);
++void upf_eap_relay_stop(void);
++
++#ifdef __cplusplus
++}
++#endif
++
++#endif /* UPF_EAP_RELAY_H */
+diff --git a/src/upf/init.c b/src/upf/init.c
+index d5779c2ee..e066d9941 100644
+--- a/src/upf/init.c
++++ b/src/upf/init.c
+@@ -21,6 +21,7 @@
+ #include "gtp-path.h"
+ #include "pfcp-path.h"
+ #include "metrics.h"
++#include "eap-relay.h"
+ 
+ static ogs_thread_t *thread;
+ static void upf_main(void *data);
+@@ -74,6 +75,9 @@ int upf_initialize(void)
+     rv = upf_gtp_open();
+     if (rv != OGS_OK) return rv;
+ 
++    rv = upf_eap_relay_start();
++    if (rv != OGS_OK) return rv;
++
+     thread = ogs_thread_create(upf_main, NULL);
+     if (!thread) return OGS_ERROR;
+ 
+@@ -92,6 +96,7 @@ void upf_terminate(void)
+ 
+     upf_pfcp_close();
+     upf_gtp_close();
++    upf_eap_relay_stop();
+ 
+     ogs_metrics_context_close(ogs_metrics_self());
+ 
+diff --git a/src/upf/meson.build b/src/upf/meson.build
+index 81500689b..c9c0f959a 100644
+--- a/src/upf/meson.build
++++ b/src/upf/meson.build
+@@ -52,6 +52,7 @@ libupf_sources = files('''
+     context.h
+     upf-sm.h
+     gtp-path.h
++    eap-relay.h
+     pfcp-path.h
+     n4-build.h
+     n4-handler.h
+@@ -65,6 +66,7 @@ libupf_sources = files('''
+     upf-sm.c
+     pfcp-sm.c
+     gtp-path.c
++    eap-relay.c
+     pfcp-path.c
+     n4-build.c
+     n4-handler.c

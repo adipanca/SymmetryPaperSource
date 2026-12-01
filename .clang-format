@@ -1,0 +1,13 @@
+# Style of the C code of this repository (edhoc/, bench/, bootstrap/).
+# The FreeRADIUS module keeps the FreeRADIUS style (tabs), the patches the
+# style of their upstream projects.
+BasedOnStyle: LLVM
+IndentWidth: 4
+ColumnLimit: 120
+AllowShortIfStatementsOnASingleLine: WithoutElse
+AllowShortBlocksOnASingleLine: Always
+AllowShortFunctionsOnASingleLine: All
+AllowShortLoopsOnASingleLine: true
+AlignConsecutiveMacros: true
+AlignTrailingComments: true
+SortIncludes: Never
