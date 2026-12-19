@@ -23,7 +23,11 @@ two runs by model, query and result (time and memory ignored).
 The DN-AAA takes `(sk_B, pk_A)` from a record table indexed by
 `KeyID_B = H(pk_B)` (table `recs`); `TH_1 = H(KeyID_B, ct_B)`; Plaintext1
 repeats `KeyID_B`, and the DN-AAA checks it against the header and checks
-`ID_CRED_I` against the record. X-Wing keeps its two halves visible: a key
+`ID_CRED_I` against the record. Verification keys come from an explicit
+registry `vkreg(world, ID_CRED, VK)` filled only by provisioning: the UE takes
+VK_R by `ID_CRED_R` and requires VK_R in Plaintext2 to equal it, the DN-AAA
+does the same for VK_I (the pin of the implementation, `edhoc4_pin_peer`).
+X-Wing keeps its two halves visible: a key
 pair is (ML-KEM-768 key `k`, X25519 scalar `x`) with `pk = xwpk(k, x)`;
 decapsulation needs both halves; the quantum oracle `QXW` recovers the X25519
 half but never the ML-KEM-768 half.
@@ -39,6 +43,18 @@ half but never the ML-KEM-768 half.
 | `edhoc_m4v5_nextkey.pv` | secrecy of the next public keys Npk_A, Npk_B (bounded) | true |
 | `edhoc_m4v5_noid_classical.pv` | DN-AAA without the ID_CRED_I check (header-integrity query alone) | false (pk_B is public, anyone can build a Message1) |
 | `edhoc_m4v5_t7_classical.pv` | T7: ID_CRED_I public, a deviating UE writes any KeyID_B into Plaintext1 | true (the DN-AAA checks it) |
+| `edhoc_m4v5_keysub.pv` | key substitution: the DN-AAA's current sk_B known, ML-DSA keys secret, VK_R from the registry | Q2-Q4 true |
+| `edhoc_m4v5_keysub_nopin.pv` | as keysub, the UE takes VK_R from Plaintext2 (implementation before the pin) | Q2, Q4 **false** (attack), Q3 true |
+| `edhoc_m4v5_expose_skA.pv` / `_skB.pv` | full protocol, sk_A (resp. sk_B) of every session known | Q2-Q4 true |
+| `edhoc_m4v5_nosig_skA.pv` | signatures removed (MAC_2/MAC_3 kept), sk_A known | Q2, Q4 true (KCI of the UE); Q3 **false** |
+| `edhoc_m4v5_nosig_skB.pv` | signatures removed, sk_B known | Q3 true (KCI of the DN); Q2, Q4 **false** |
+| `edhoc_m4v5_pcs_transition.pv` | current one-time keys of both parties leaked, attacker active in the transition run W1; run W2 on the keys rotated in W1 | W1: Q2, Q3 true, Q4 **false** (Message4 only under K_4, which the attacker computes), MSK/EMSK false, Nsk_A/Nsk_B secret; W2: all true (healed) |
+| `edhoc_m4v5_pcs_transition_sigleak.pv` | as pcs_transition with the ML-DSA keys leaked too; transition run only | Q2-Q4 **false** (EAD substituted: no healing), MSK/EMSK false |
+
+The exposure models put one world in each file: with two worlds in one file a
+DN-AAA of one world could serve the UE of the other through the shared record
+table, which without signatures ProVerif reports as an attack. Scope,
+abstractions, run time and memory: [SCOPE.md](SCOPE.md).
 
 ## Baselines
 

@@ -21,6 +21,9 @@ as the paper does. Run times are for a 4-vCPU VM.
 | Fixed-round-trip loss simulation | `python3 bench/lossy_bench.py results` | ~10 min | `lossy-network.csv` |
 | EMSK key bootstrapping (bootstrapping figure panels A1, A2, C, D) | `python3 bootstrap/bootstrap_bench.py results` | ~5 min | `bootstrap-*.csv` |
 | RTT projection | `python3 bench/rtt_projection.py` | seconds | stdout |
+| DN-AAA CPU per rejected message_1 (unknown KeyID, replay, forged ct_B, valid) | `make -C bench dos_bench && bench/dos_bench 10000` | ~1 min | stdout (`--csv`) |
+| Alternative parameter sets: primitive timings, sizes, fragments, round trips | `make -C bench params_bench && bench/params_bench 3000`; `python3 bench/edhoc_sizes.py --params` | ~1 min | stdout |
+| EAP-TLS with raw public keys (RFC 7250), sizes in process | `make -C bench tls_rpk_sizes` (OpenSSL 3.2 of `bench/tls/build_pqc_tls.sh`), then `bench/tls_rpk_sizes bench/tls/certs-pqc` with the environment of `bench/switch_tls_config.sh hybrid` | seconds | stdout |
 | All numbers with sources | `python3 bench/paper_numbers.py > docs/RESULTS.md` | seconds | `docs/RESULTS.md` |
 | All figures | `python3 bench/render_figures.py` | ~1 min | `figures/rendered/img_*.png` |
 
@@ -44,6 +47,8 @@ PREFIX=/usr/local bench/setup_dn_aaa.sh        # fresh key records, radiusd (-f)
 | Stability of methods 0-3 (n = 10,000 per method, pooled) | `bench/e2e_radius_bench --method $m --iters 5000 --loss 0 --csv results/e2e-handshake-highn.csv` for m = 0..3, then 3..0 (two orders), then `python3 bench/stability_0_3.py` | ~1 h | `stability-0-3.csv` |
 | Cost of the two `fdatasync` (durable vs tmpfs) | `STORAGE_SUFFIX=-v5 bench/storage_ablation.sh 6 100 flush` (root: tmpfs mounts) | ~20 min | `e2e-storage-flush-v5.csv` |
 | Next-key pool: uniqueness, failure, fallback, restart, background CPU | `bench/pool_tests.sh` | ~15 min | `pool-tests-v5pg/` |
+| T8 over RADIUS (key substitution: leaked sk_B, rogue ML-DSA key) | `bench/tamper_t8.sh 20` | ~1 min | `t8-radius.txt` |
+| EAP-TLS fairness: CA chain vs leaf only (`auto_chain = no`, `--leaf-only`), alternating with the proposal | 4 rounds x 50 per variant, then `python3 bench/tls_fair_analyze.py <dir>` | ~10 min | `tls_fair.csv` |
 | Message1 tamper tests T1-T7 | `bench/tamper_tests.sh 20 v5pg && python3 bench/tamper_analyze.py v5pg` | ~5 min | `tamper-v5pg-raw/`, `tamper-v5pg.csv` |
 
 The EAP-TLS Hybrid PQC rows need the toolchain of

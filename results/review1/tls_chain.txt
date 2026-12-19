@@ -1,0 +1,15 @@
+Certificates sent in EAP-TLS 1.3 (TLS Certificate messages counted by the handshake message callback of
+bench/eap_tls_bench and bench/eap_tls_hybrid_bench; live FreeRADIUS 3.2.6 on loopback)
+
+  EAP-TLS-Classic auto certs C->S 2 (1068 B) S->C 2 (1099 B)
+  EAP-TLS-Classic leaf certs C->S 1 (540 B) S->C 1 (571 B)
+  EAP-TLS-Hybrid-PQC auto certs C->S 2 (8400 B) S->C 2 (8431 B)
+  EAP-TLS-Hybrid-PQC leaf certs C->S 1 (4206 B) S->C 1 (4237 B)
+
+Finding: with the default configuration (FreeRADIUS auto_chain = yes, OpenSSL automatic chain building in the
+client) both sides send their certificate AND the CA certificate: 2 certificates per direction. The
+published EAP-TLS Hybrid PQC figures (25,195 B, 28 RT) include two ML-DSA-44 CA certificates of about 4.2 KB.
+Leaf only (auto_chain = no at FreeRADIUS, SSL_MODE_NO_AUTO_CHAIN / --leaf-only at the client; CA pre-installed):
+1 certificate per direction.
+
+Sizes per variant (bytes msg1/msg2/msg3/msg4, EAP fragments, RADIUS round trips) are in tls_fair.csv.

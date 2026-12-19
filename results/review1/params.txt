@@ -1,0 +1,30 @@
+proposal, alternative parameter sets (EAP-EDHOC fragments: first 997 B, then 999 B)
+  (ML-KEM-768, ML-DSA-44)                    2424/6097/3756/16      total= 12293  frags=3/7/4/1  RT=15
+  (ML-KEM-512, ML-DSA-44)                    1720/5393/3756/16      total= 10885  frags=2/6/4/1  RT=13
+  (ML-KEM-768, ML-DSA-65)                    2424/7626/5285/16      total= 15351  frags=3/8/6/1  RT=18
+  (ML-KEM-768, ML-DSA-44, VK by reference)   2424/4785/2444/16      total=  9669  frags=3/5/3/1  RT=12
+  (ML-KEM-768, ML-DSA-65, VK by reference)   2424/5674/3333/16      total= 11447  frags=3/6/4/1  RT=14
+
+Primitive timings (bench/params_bench 3000, PQClean clean, libsodium X25519; us):
+  X25519     KeyGen   mean    22.18  median    20.54
+  X25519     DH       mean    22.64  median    21.97
+  SHA3-256   combine  mean     0.24  median     0.24
+  ML-KEM-512 KeyGen   mean    17.86  median    16.98
+  ML-KEM-512 Encaps   mean    19.19  median    18.61
+  ML-KEM-512 Decaps   mean    25.05  median    24.25
+  ML-KEM-768 KeyGen   mean    29.02  median    27.75
+  ML-KEM-768 Encaps   mean    31.40  median    29.76
+  ML-KEM-768 Decaps   mean    38.52  median    37.31
+  ML-DSA-44  KeyGen   mean    50.95  median    49.31
+  ML-DSA-44  Sign     mean   214.31  median   164.73
+  ML-DSA-44  Verify   mean    56.14  median    53.13
+  ML-DSA-65  KeyGen   mean    97.14  median    92.40
+  ML-DSA-65  Sign     mean   326.18  median   261.47
+  ML-DSA-65  Verify   mean    89.44  median    85.35
+
+Per-party compute of the proposal (median, us): X-Wing KeyGen (next key; off the handshake with pregen) + Encaps + Decaps + ML-DSA Sign + Verify
+  (ML-KEM-768, ML-DSA-44)    KeyGen   48.3  Encaps   72.5  Decaps   59.5  Sign  164.7  Verify   53.1  -> pregen  349.9, inline  398.2
+  (ML-KEM-768, ML-DSA-65)    KeyGen   48.3  Encaps   72.5  Decaps   59.5  Sign  261.5  Verify   85.3  -> pregen  478.9, inline  527.2
+  (ML-KEM-512, ML-DSA-44)    KeyGen   37.5  Encaps   61.4  Decaps   46.5  Sign  164.7  Verify   53.1  -> pregen  325.7, inline  363.2
+
+Raspberry Pi / ARM: not available in this session (section 7 skipped).

@@ -19,6 +19,9 @@ that a from-scratch model was previously off by ~2.5x for method 6; real
 observed bytes are simply more accurate and cheap to reuse now that both
 methods are live end-to-end elsewhere in this suite.
 
+--params prints the alternative parameter sets of the proposal (ML-KEM-512,
+ML-DSA-65, VK by reference) with fragments and round trips.
+
 Element sizes (bytes):
   X25519 public key (G_X/G_Y)      : 32
   Ed25519 signature                : 64
@@ -182,8 +185,47 @@ def message_sizes(method: int) -> dict:
 
 METHODS = [0, 1, 2, 3, 4, 5, 6]
 
+# Alternative parameter sets of the proposal (analytical; same wire format):
+# X-Wing over ML-KEM-512 or -768, ML-DSA-44 or -65, and VK_R / VK_I sent in
+# the message or "by reference" (pre-provisioned, as the pin already requires;
+# the VK field is then omitted).
+KEM_SIZES = {512: (800, 768), 768: (MLKEM768_EK, MLKEM768_CT)}  # (ek, ct)
+DSA_SIZES = {44: (MLDSA44_PK, MLDSA44_SIG), 65: (1952, 3309)}  # (vk, sig)
+PARAM_SETS = [(768, 44, False), (512, 44, False), (768, 65, False), (768, 44, True), (768, 65, True)]
 
-if __name__ == "__main__":
+
+def message_sizes_params(kem: int, dsa: int, vk_by_ref: bool) -> dict:
+    ek, ct = KEM_SIZES[kem]
+    vk, sig = DSA_SIZES[dsa]
+    xpk, xct = X25519_PK + ek, X25519_PK + ct
+    vk_f = 0 if vk_by_ref else vk
+    pt1 = E4_METHOD_F + (2 + E4_KEYID) + CONN_ID + ID_CRED + 1 + xpk
+    pt2 = CONN_ID + ID_CRED + vk_f + 1 + xpk + MAC_LEN + sig
+    pt3 = MAC_LEN + vk_f + sig
+    return {
+        "message_1": E4_KEYID + xct + pt1 + E4_AEAD_TAG,
+        "message_2": xct + pt2 + E4_AEAD_TAG,
+        "message_3": pt3 + E4_AEAD_TAG,
+        "message_4": E4_AEAD_TAG,
+    }
+
+
+def print_params():
+    print(
+        f"proposal, alternative parameter sets (EAP-EDHOC fragments: first {E4_FRAG_FIRST_CAP} B, then {E4_FRAG_NEXT_CAP} B)"
+    )
+    for kem, dsa, ref in PARAM_SETS:
+        s = message_sizes_params(kem, dsa, ref)
+        fr = [edhoc4_eap_fragments(v) for v in s.values()]
+        name = f"(ML-KEM-{kem}, ML-DSA-{dsa}{', VK by reference' if ref else ''})"
+        sizes = "/".join(str(v) for v in s.values())
+        frags = "/".join(str(f) for f in fr)
+        print(f"  {name:<42} {sizes:<22} total={sum(s.values()):>6}  frags={frags}  RT={sum(fr)}")
+
+
+if __name__ == "__main__" and "--params" in __import__("sys").argv:
+    print_params()
+elif __name__ == "__main__":
     for m in METHODS:
         s = message_sizes(m)
         msgs = "  ".join(f"{k.replace('message_', 'msg')}={v}" for k, v in s.items())

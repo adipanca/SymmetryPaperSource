@@ -75,20 +75,16 @@ UE_PROC = """  (* next one-time key pair, announced in EAD_1 *)
   let PRK2e = extract(TH2, ssA) in
   let K2 = expands(PRK2e, (lbl_K2, TH2)) in
   let PT2 = AEAD_dec(K2, encP2) in
-  let (=CR, =ID_CREDR, =pkSigR, EAD2:bitstring, MAC2:bitstring, sigR:bitstring) = PT2 in
-  let PRK3e2m = extract(PRK2e, ssB) in
+@@UE_PT2@@  let PRK3e2m = extract(PRK2e, ssB) in
   let MAC2chk = expands(PRK3e2m, (lbl_MAC2, TH2, ID_CREDR, EAD2, Len2)) in
-  let v2 = mdverify(pkSigR, sigR) in
   if MAC2 = MAC2chk then
-  if v2 = (TH2, ID_CREDR, MAC2) then
-  event UE_recv_M2(w, MAC2, TH2, EAD1, EAD2);
+@@UE_V2@@  event UE_recv_M2(w, MAC2, TH2, EAD1, EAD2);
   (* write-ahead: NEXT = (Nsk_A, Npk_A, Npk_B) is stored before Message3 *)
   let TH3 = H((TH2, PT2)) in
   let PRK4e3m = PRK3e2m in
   let MAC3 = expands(PRK4e3m, (lbl_MAC3, TH3, ID_CREDI, Len3)) in
-  let sigI = mdsign((TH3, ID_CREDI, MAC3), skSigI) in
   let K3 = expands(PRK3e2m, (lbl_K3, TH3)) in
-  let PT3 = (MAC3, pkSigI, sigI) in
+@@UE_PT3@@
   let Message3 = AEAD_enc(K3, PT3) in
   let TH4 = H((TH3, PT3)) in
   event UE_send_M3(w, MAC3, TH3, EAD1, EAD2);
@@ -131,22 +127,18 @@ DN_PROC = """  in(c, Message1:bitstring);
   let K2 = expands(PRK2e, (lbl_K2, TH2)) in
   let PRK3e2m = extract(PRK2e, ssB) in
   let MAC2 = expands(PRK3e2m, (lbl_MAC2, TH2, ID_CREDR, EAD2, Len2)) in
-  let sigR = mdsign((TH2, ID_CREDR, MAC2), skSigR) in
-  let PT2 = (CR, ID_CREDR, pkSigR, EAD2, MAC2, sigR) in
+@@DN_PT2@@
   let TH3 = H((TH2, PT2)) in
   event DN_send_M2(w, MAC2, TH2, EAD1, EAD2);
   out(c, (ctA, AEAD_enc(K2, PT2)));
   in(c, Message3:bitstring);
   let K3 = expands(PRK3e2m, (lbl_K3, TH3)) in
   let PT3 = AEAD_dec(K3, Message3) in
-  let (MAC3r:bitstring, =pkSigI, sigIr:bitstring) = PT3 in
-  let TH4 = H((TH3, PT3)) in
+@@DN_PT3@@  let TH4 = H((TH3, PT3)) in
   let PRK4e3m = PRK3e2m in
   let MAC3chk = expands(PRK4e3m, (lbl_MAC3, TH3, claimedI, Len3)) in
-  let v3 = mdverify(pkSigI, sigIr) in
   if MAC3r = MAC3chk then
-  if v3 = (TH3, claimedI, MAC3r) then
-  event DN_recv_M3(w, MAC3r, TH3, EAD1, EAD2);
+@@DN_V3@@  event DN_recv_M3(w, MAC3r, TH3, EAD1, EAD2);
   (* commit (write-ahead): (Nsk_B, Npk_B, pk_A := Npk_A); old sk_B erased *)
 @@COMMIT@@  let K4 = expands(PRK4e3m, (lbl_K4, TH4)) in
   let Message4 = AEAD_enc(K4, EAD4empty) in
@@ -158,31 +150,71 @@ DN_PROC = """  in(c, Message1:bitstring);
 """
 
 ID_CHECK = "  if claimedI = ID_CREDI then\n"
+
+# Verification keys. "reg" (default): explicit registry vkreg(world, ID_CRED,
+# VK), filled only by provisioning; the UE takes VK_R from it by ID_CRED_R and
+# requires VK_R in Plaintext2 to be that key, the DN-AAA likewise for VK_I
+# (the pinning of the implementation, edhoc4_pin_peer). "nopin": the UE
+# takes VK_R from Plaintext2 (the bug fixed by the pin). "nosig": sigma_R,
+# sigma_I and the VKs removed, MAC_2/MAC_3 kept (signature ablation).
+FRAG = {
+    "reg": {
+        "UE_PT2": "  get vkreg(=w, =ID_CREDR, vkR:mdpk) in\n"
+        "  let (=CR, =ID_CREDR, vkRpt:mdpk, EAD2:bitstring, MAC2:bitstring, sigR:bitstring) = PT2 in\n"
+        "  if vkRpt = vkR then\n",
+        "UE_V2": "  if mdverify(vkR, sigR) = (TH2, ID_CREDR, MAC2) then\n",
+        "UE_PT3": "  let sigI = mdsign((TH3, ID_CREDI, MAC3), skSigI) in\n  let PT3 = (MAC3, pkSigI, sigI) in\n",
+        "DN_PT2": "  let sigR = mdsign((TH2, ID_CREDR, MAC2), skSigR) in\n"
+        "  let PT2 = (CR, ID_CREDR, pkSigR, EAD2, MAC2, sigR) in\n",
+        "DN_PT3": "  get vkreg(=w, =claimedI, vkI:mdpk) in\n"
+        "  let (MAC3r:bitstring, vkIpt:mdpk, sigIr:bitstring) = PT3 in\n"
+        "  if vkIpt = vkI then\n",
+        "DN_V3": "  if mdverify(vkI, sigIr) = (TH3, claimedI, MAC3r) then\n",
+    },
+    "nosig": {
+        "UE_PT2": "  let (=CR, =ID_CREDR, EAD2:bitstring, MAC2:bitstring) = PT2 in\n",
+        "UE_V2": "",
+        "UE_PT3": "  let PT3 = MAC3 in\n",
+        "DN_PT2": "  let PT2 = (CR, ID_CREDR, EAD2, MAC2) in\n",
+        "DN_PT3": "  let MAC3r = PT3 in\n",
+        "DN_V3": "",
+    },
+}
+FRAG["nopin"] = dict(FRAG["reg"])
+FRAG["nopin"]["UE_PT2"] = "  let (=CR, =ID_CREDR, vkR:mdpk, EAD2:bitstring, MAC2:bitstring, sigR:bitstring) = PT2 in\n"
+
+
+def frag(s, mode):
+    for k, v in FRAG[mode].items():
+        s = s.replace("@@" + k + "@@", v)
+    return s
+
+
 COMMIT_INSERT = (
     "  (* commit: the record of the next key, found by H(Npk_B) *)\n"
     "  insert recs(H(xpk2b(xwpk(NB_pq, NB_x))), NB_pq, NB_x, NpkA);\n"
 )
 
 
-def ue_body(tail):
-    return UE_PROC + tail
+def ue_body(tail, mode="reg"):
+    return frag(UE_PROC, mode) + tail
 
 
-def dn_body(tail, commit_insert=False, id_check=True):
+def dn_body(tail, commit_insert=False, id_check=True, mode="reg"):
     return (
-        DN_PROC.replace("@@IDCHECK@@", ID_CHECK if id_check else "").replace(
-            "@@COMMIT@@", COMMIT_INSERT if commit_insert else ""
-        )
+        frag(DN_PROC, mode)
+        .replace("@@IDCHECK@@", ID_CHECK if id_check else "")
+        .replace("@@COMMIT@@", COMMIT_INSERT if commit_insert else "")
         + tail
     )
 
 
-def procs(ue_tail, dn_tail, commit_insert=False, id_check=True):
+def procs(ue_tail, dn_tail, commit_insert=False, id_check=True, ue_mode="reg", dn_mode="reg"):
     return (
         "let UE(w:bitstring, A_pq:kemsk, A_x:exponent, pkB:xpk,\n"
-        "       skSigI:mdsk, pkSigI:mdpk, pkSigR:mdpk) =\n" + ue_body(ue_tail) + ".\n\n"
+        "       skSigI:mdsk, pkSigI:mdpk, pkSigR:mdpk) =\n" + ue_body(ue_tail, ue_mode) + ".\n\n"
         "let DN(w:bitstring, skSigR:mdsk, pkSigR:mdpk, pkSigI:mdpk) =\n"
-        + dn_body(dn_tail, commit_insert, id_check)
+        + dn_body(dn_tail, commit_insert, id_check, dn_mode)
         + ".\n"
     )
 
@@ -278,6 +310,9 @@ def one_time_main(quantum):
   new skSigI:mdsk; new skSigR:mdsk;
   let pkSigI = mdpub(skSigI) in let pkSigR = mdpub(skSigR) in
   out(c, (pkSigI, pkSigR));
+  (* provisioning: the verification-key registry (honest, never written by
+     the attacker) *)
+  insert vkreg(W0, ID_CREDR, pkSigR); insert vkreg(W0, ID_CREDI, pkSigI);
   (
       ( ! (* one run = one one-time static X-Wing key pair per party *)
           new A_pq:kemsk; new A_x:exponent; new B_pq:kemsk; new B_x:exponent;
@@ -299,6 +334,7 @@ def single_session_main():
   new skSigI:mdsk; new skSigR:mdsk;
   let pkSigI = mdpub(skSigI) in let pkSigR = mdpub(skSigR) in
   out(c, (pkSigI, pkSigR));
+  insert vkreg(W0, ID_CREDR, pkSigR); insert vkreg(W0, ID_CREDI, pkSigI);
   new A_pq:kemsk; new A_x:exponent; new B_pq:kemsk; new B_x:exponent;
   let pkA = xwpk(A_pq, A_x) in
   let pkB = xwpk(B_pq, B_x) in
@@ -415,7 +451,12 @@ kci_q = (
     " * KCI resistance for the DN requires that the UE is still authenticated to it. *)\n" + auth("W2", ("Q3",))
 )
 kci_main = (
-    "process\n" + keys("1") + keys("2") + "  insert recs(H(xpk2b(pkB1)), B_pq1, B_x1, pkA1);\n"
+    "process\n"
+    + keys("1")
+    + keys("2")
+    + "  insert vkreg(W1, ID_CREDR, pkSigR1); insert vkreg(W1, ID_CREDI, pkSigI1);\n"
+    "  insert vkreg(W2, ID_CREDR, pkSigR2); insert vkreg(W2, ID_CREDI, pkSigI2);\n"
+    "  insert recs(H(xpk2b(pkB1)), B_pq1, B_x1, pkA1);\n"
     "  insert recs(H(xpk2b(pkB2)), B_pq2, B_x2, pkA2);\n"
     + "  out(c, ID_CREDR);   (* responder identity public here so authentication is not vacuous *)\n"
     "  out(c, A_pq1); out(c, A_x1); out(c, skSigI1);\n"
@@ -456,6 +497,7 @@ pcs_main = """process
   let pkSigI = mdpub(skSigI) in let pkSigR = mdpub(skSigR) in
   out(c, (xwpk(A_pq, A_x), xwpk(B_pq, B_x), pkSigI, pkSigR));
   out(c, ID_CREDR);   (* responder identity public here so authentication is not vacuous *)
+  insert vkreg(W2, ID_CREDR, pkSigR); insert vkreg(W2, ID_CREDI, pkSigI);
   (* compromise: the OLD one-time X-Wing keys of both parties *)
   out(c, (A_pq, A_x, B_pq, B_x));
   (* each epoch-1 run hands one fresh rotated key pair to each party *)
@@ -507,6 +549,231 @@ files.append(
         one_time_main(False).replace(
             "  out(c, (pkSigI, pkSigR));\n", "  out(c, (pkSigI, pkSigR));\n  out(c, ID_CREDI);\n", 1
         ),
+    )
+)
+
+
+# ---- Key substitution and the source of authentication (signature ablation)
+# Each world runs replicated sessions with fresh one-time keys; one secret of
+# every session is given to the attacker at its start: W1 the UE's sk_A, W2
+# the DN-AAA's sk_B. Signing keys stay secret. ID_CRED_I and ID_CRED_R are
+# public, so that impersonation is not prevented by an unknown identity.
+def expose_main(worlds):
+    s = "process\n"
+    for w in worlds:
+        n = w[-1]
+        s += (
+            f"  new skSigI{n}:mdsk; new skSigR{n}:mdsk;\n"
+            f"  let pkSigI{n} = mdpub(skSigI{n}) in let pkSigR{n} = mdpub(skSigR{n}) in\n"
+            f"  out(c, (pkSigI{n}, pkSigR{n}));\n"
+            f"  insert vkreg({w}, ID_CREDR, pkSigR{n}); insert vkreg({w}, ID_CREDI, pkSigI{n});\n"
+        )
+    s += "  out(c, (ID_CREDI, ID_CREDR));\n  (\n"
+    parts = []
+    for w in worlds:
+        n = w[-1]
+        leak = (
+            "out(c, (A_pq, A_x));   (* sk_A of this session *)"
+            if w == "W1"
+            else "out(c, (B_pq, B_x));   (* sk_B of this session *)"
+        )
+        parts.append(
+            f"      ( ! new A_pq:kemsk; new A_x:exponent; new B_pq:kemsk; new B_x:exponent;\n"
+            f"          let pkA = xwpk(A_pq, A_x) in let pkB = xwpk(B_pq, B_x) in\n"
+            f"          out(c, (pkA, pkB));\n"
+            f"          insert recs(H(xpk2b(pkB)), B_pq, B_x, pkA);\n"
+            f"          {leak}\n"
+            f"          (   UE({w}, A_pq, A_x, pkB, skSigI{n}, pkSigI{n}, pkSigR{n})\n"
+            f"            | DN({w}, skSigR{n}, pkSigR{n}, pkSigI{n}) ) )\n"
+        )
+    return s + "    | ".join(parts) + "  )\n"
+
+
+# One world per file: the record table is shared by all processes of a
+# model, so with two worlds in one file a DN of one world could serve the UE
+# of the other; without signatures nothing binds the world tag, and ProVerif
+# reports that confusion as an attack.
+EXPOSE_A_Q = (
+    "(* sk_A of every session known. Q2/Q4: DN authenticated to the UE (KCI of the UE);\n"
+    " * Q3: UE authenticated to the DN (exposure of sk_A) *)\n" + auth("W1")
+)
+EXPOSE_B_Q = (
+    "(* sk_B of every session known. Q3: UE authenticated to the DN (KCI of the DN);\n"
+    " * Q2/Q4: DN authenticated to the UE (exposure of sk_B = key substitution) *)\n" + auth("W2")
+)
+for name, mode, setting, expect_a, expect_b in [
+    (
+        "expose",
+        "reg",
+        "source of authentication, full protocol: one-time X-Wing secret of one party known,\n"
+        " *           signing keys secret, VKs from the registry",
+        "Q2-Q4 true",
+        "Q2-Q4 true",
+    ),
+    (
+        "nosig",
+        "nosig",
+        "signature ablation: sigma_R, sigma_I and the VKs removed, MAC_2/MAC_3 kept (implicit\n"
+        " *           authentication by the KEMs only)",
+        "Q2, Q4 true (KCI of the UE); Q3 FALSE (sk_A exposure: UE impersonated)",
+        "Q3 true (KCI of the DN); Q2, Q4 FALSE (sk_B exposure: DN impersonated)",
+    ),
+]:
+    files.append(
+        write(
+            f"edhoc_m4v5_{name}_skA.pv",
+            setting + "; sk_A of every session known (W1)",
+            expect_a,
+            EXPOSE_A_Q,
+            procs(UE_T, DN_T, ue_mode=mode, dn_mode=mode),
+            expose_main(["W1"]),
+        )
+    )
+    files.append(
+        write(
+            f"edhoc_m4v5_{name}_skB.pv",
+            setting + "; sk_B of every session known (W2)",
+            expect_b,
+            EXPOSE_B_Q,
+            procs(UE_T, DN_T, ue_mode=mode, dn_mode=mode),
+            expose_main(["W2"]),
+        )
+    )
+KEYSUB_Q = "(* W2: the DN-AAA's current sk_B known (not its ML-DSA key) *)\n" + auth("W2")
+files.append(
+    write(
+        "edhoc_m4v5_keysub.pv",
+        "key substitution: the DN-AAA's current one-time sk_B known to the attacker at the start,\n"
+        " *           the ML-DSA keys secret; the UE takes VK_R from the registry (pin)",
+        "Q2-Q4 true",
+        KEYSUB_Q,
+        procs(UE_T, DN_T),
+        expose_main(["W2"]),
+    )
+)
+files.append(
+    write(
+        "edhoc_m4v5_keysub_nopin.pv",
+        "as edhoc_m4v5_keysub, but the UE takes VK_R from Plaintext2 (no registry): the\n"
+        " *           implementation before the VK pin",
+        "Q2 and Q4 FALSE (attack: sigma_R under the attacker's ML-DSA key); Q3 true",
+        KEYSUB_Q,
+        procs(UE_T, DN_T, ue_mode="nopin"),
+        expose_main(["W2"]),
+    )
+)
+
+
+# ---- PCS transition: the current one-time keys of both parties leak, the
+# attacker is active in the next (transition) run; the run after it uses the
+# keys rotated in the transition run.
+def transition(sig_leak):
+    ue1_t = (
+        "  event UE_finish(w, MSK, EMSK);\n"
+        "  out(c, AEAD_enc(MSK, MSK_test));\n"
+        "  (* is Nsk_A secret? an encapsulation to Npk_A protects NSK_testA *)\n"
+        "  new sT:bitstring; new eT:exponent;\n"
+        "  let NpkAo = xwpk(NA_pq, NA_x) in\n"
+        "  out(c, (xw_ct(NpkAo, sT, eT), AEAD_enc(xw_ss(NpkAo, sT, eT), NSK_testA)));\n"
+        "  (* the UE promotes NEXT: the next run starts from it *)\n"
+        "  let xpk2b(NpkBr:xpk) = EAD2 in\n"
+        "  insert uenext(NA_pq, NA_x, NpkBr)"
+    )
+    dn1_t = (
+        "  event DN_finish(w, MSK, EMSK);\n"
+        "  out(c, AEAD_enc(EMSK, EMSK_test));\n"
+        "  new sT:bitstring; new eT:exponent;\n"
+        "  let NpkBo = xwpk(NB_pq, NB_x) in\n"
+        "  out(c, (xw_ct(NpkBo, sT, eT), AEAD_enc(xw_ss(NpkBo, sT, eT), NSK_testB)))"
+    )
+    ue2_t = "  event UE_finish(w, MSK, EMSK);\n  out(c, AEAD_enc(MSK, MSK_test2))"
+    dn2_t = "  event DN_finish(w, MSK, EMSK);\n  out(c, AEAD_enc(EMSK, EMSK_test2))"
+    p1 = procs(ue1_t, dn1_t, commit_insert=True).replace(
+        "insert recs(H(xpk2b(xwpk(NB_pq, NB_x)))", "insert recs2(H(xpk2b(xwpk(NB_pq, NB_x)))"
+    )
+    p2 = (
+        procs(ue2_t, dn2_t)
+        .replace("let UE(", "let UE2(")
+        .replace("let DN(", "let DN2(")
+        .replace("get recs(=kidB", "get recs2(=kidB")
+    )
+    decl = (
+        "free NSK_testA, NSK_testB : bitstring [private].\n"
+        "table recs2(bitstring, kemsk, exponent, xpk).    (* DN-AAA records after the transition run *)\n"
+        "table uenext(kemsk, exponent, xpk).              (* UE state after the transition run *)\n\n"
+    )
+    leak_sig = "  out(c, (skSigI, skSigR));   (* signing keys leaked too *)\n" if sig_leak else ""
+    main = f"""process
+  new skSigI:mdsk; new skSigR:mdsk;
+  let pkSigI = mdpub(skSigI) in let pkSigR = mdpub(skSigR) in
+  out(c, (pkSigI, pkSigR));
+  insert vkreg(W1, ID_CREDR, pkSigR); insert vkreg(W1, ID_CREDI, pkSigI);
+  insert vkreg(W2, ID_CREDR, pkSigR); insert vkreg(W2, ID_CREDI, pkSigI);
+  out(c, (ID_CREDI, ID_CREDR));
+{leak_sig}  (
+      ( ! (* transition run W1: the current one-time keys of both parties leaked *)
+          new A_pq:kemsk; new A_x:exponent; new B_pq:kemsk; new B_x:exponent;
+          let pkA = xwpk(A_pq, A_x) in let pkB = xwpk(B_pq, B_x) in
+          out(c, (pkA, pkB));
+          insert recs(H(xpk2b(pkB)), B_pq, B_x, pkA);
+          out(c, (A_pq, A_x, B_pq, B_x));
+          (   UE(W1, A_pq, A_x, pkB, skSigI, pkSigI, pkSigR)
+            | DN(W1, skSigR, pkSigR, pkSigI) ) )
+    | ( ! (* run W2 under the keys rotated in a completed transition run *)
+          get uenext(NA_pq0:kemsk, NA_x0:exponent, NpkB0:xpk) in
+          UE2(W2, NA_pq0, NA_x0, NpkB0, skSigI, pkSigI, pkSigR) )
+    | ( ! DN2(W2, skSigR, pkSigR, pkSigI) )
+  )
+"""
+    q = (
+        "(* transition run W1 *)\n" + auth("W1") + "query attacker(MSK_test).        (* MSK of the transition run *)\n"
+        "query attacker(EMSK_test).       (* EMSK of the transition run *)\n"
+        "query attacker(NSK_testA).       (* Nsk_A (next UE key) secret *)\n"
+        "query attacker(NSK_testB).       (* Nsk_B (next DN-AAA key) secret *)\n"
+        "(* the run after the transition run, W2 *)\n"
+        "query a:bitstring, b:bitstring; event(UE_finish(W2, a, b)).   (* sanity: W2 reachable *)\n"
+        + auth("W2")
+        + "query attacker(MSK_test2).       (* MSK of the next run *)\n"
+        "query attacker(EMSK_test2).      (* EMSK of the next run *)\n"
+    )
+    return q, decl + p1 + "\n" + p2, main
+
+
+q, body, main = transition(False)
+files.append(
+    write(
+        "edhoc_m4v5_pcs_transition.pv",
+        "PCS transition: the current one-time X-Wing keys of both parties leak at the start, the\n"
+        " *           attacker is active in the transition run W1; run W2 uses the keys rotated in W1;\n"
+        " *           signing keys secret",
+        "W1: Q2, Q3 true (signatures), Q4 FALSE (Message4 is protected only by K_4, which the\n"
+        " *           attacker computes), MSK/EMSK FALSE (it decapsulates both), Nsk_A/Nsk_B\n"
+        " *           true; W2 authentication and MSK/EMSK true (healed)",
+        q,
+        body,
+        main,
+    )
+)
+# Signing keys leaked too: the transition run alone. If the attacker can make
+# the UE accept an EAD_2 (Npk_B) or the DN-AAA an EAD_1 (Npk_A) that the peer
+# never sent (Q2/Q3 false), the next one-time keys are the attacker's and no
+# later run heals without re-provisioning. (The model with the next run as
+# well did not saturate in 12 GB.)
+q, body, main = transition(True)
+q = q[: q.index("(* the run after the transition run, W2 *)")]
+body = body[: body.index("let UE2(")]
+main = main[: main.index("    | ( ")] + "  )\n"
+main = main.replace("( @@REP@@ ", "( ! ")
+files.append(
+    write(
+        "edhoc_m4v5_pcs_transition_sigleak.pv",
+        "as edhoc_m4v5_pcs_transition, but the ML-DSA signing keys of both parties leak too;\n"
+        " *           transition run only",
+        "Q2-Q4 FALSE (EAD_1/EAD_2 substituted: the next keys are the attacker's, no healing\n"
+        " *           until re-provisioning); MSK/EMSK FALSE",
+        q,
+        body,
+        main,
     )
 )
 print("\n".join(files))

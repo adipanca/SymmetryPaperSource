@@ -15,6 +15,7 @@
 #include <string.h>
 #include <sys/file.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
 #include <sodium.h>
 
@@ -71,18 +72,38 @@ int edhoc4_test_in_commit;            /* edhoc4_rec_write also serves the UE */
 
 /* ---- in-memory KeyID index: KeyID_B -> (record id, slot) ---- */
 
+/* replay cache: per KeyID the SHA-256 of the last E4_REPLAY_RING ct_B whose
+ * message_1 passed the AEAD. An honest UE encapsulates afresh on every
+ * attempt, so the same ct_B under the same KeyID is a replay. The ring lives
+ * in the index entry and goes with it (commit/rotation drops the KeyID). */
+#define E4_REPLAY_RING 8
+
 typedef struct idx_entry {
     uint8_t kid[E4_KEYID_LEN];
     int slot;
     char id[256];
+    uint8_t seen[E4_REPLAY_RING][32];
+    unsigned n_seen;
     struct idx_entry *next;
 } idx_entry;
+
+/* per-RADIUS-client token bucket for message_1 */
+#define E4_RATE_BUCKETS 256
+typedef struct rate_ent {
+    char client[64];
+    double tokens;
+    struct timespec last;
+    int used;
+} rate_ent;
 
 struct edhoc4_db_index {
     char root[1024];
     pthread_mutex_t mu;
     idx_entry **bucket;
     size_t n_bucket, n_entry;
+    edhoc4_db_stats stats;        /* under mu */
+    double rate, burst;           /* message_1/s per client; 0 = off */
+    rate_ent rl[E4_RATE_BUCKETS]; /* under mu */
 };
 
 /* KeyIDs are SHA-256 outputs and only the DN-AAA inserts them; any bytes do */
@@ -172,6 +193,84 @@ int edhoc4_db_index_del(edhoc4_db_index *x, const uint8_t kid[E4_KEYID_LEN], con
     }
     pthread_mutex_unlock(&x->mu);
     return E4_OK;
+}
+
+/* 1 if SHA-256(ct_B) is in the ring of kid (mu held) */
+static idx_entry *idx_find(edhoc4_db_index *x, const uint8_t kid[E4_KEYID_LEN]) {
+    for (idx_entry *e = x->bucket[idx_slot(x, kid)]; e; e = e->next)
+        if (sodium_memcmp(e->kid, kid, E4_KEYID_LEN) == 0) return e;
+    return NULL;
+}
+
+static int replay_seen(edhoc4_db_index *x, const uint8_t kid[E4_KEYID_LEN], const uint8_t h[32]) {
+    int hit = 0;
+    pthread_mutex_lock(&x->mu);
+    idx_entry *e = idx_find(x, kid);
+    if (e) {
+        unsigned n = e->n_seen < E4_REPLAY_RING ? e->n_seen : E4_REPLAY_RING;
+        for (unsigned i = 0; i < n; i++) hit |= sodium_memcmp(e->seen[i], h, 32) == 0;
+    }
+    pthread_mutex_unlock(&x->mu);
+    return hit;
+}
+
+static void replay_add(edhoc4_db_index *x, const uint8_t kid[E4_KEYID_LEN], const uint8_t h[32]) {
+    pthread_mutex_lock(&x->mu);
+    idx_entry *e = idx_find(x, kid);
+    if (e) memcpy(e->seen[e->n_seen++ % E4_REPLAY_RING], h, 32);
+    pthread_mutex_unlock(&x->mu);
+}
+
+static void stat_inc(edhoc4_db_index *x, unsigned long *ctr) {
+    pthread_mutex_lock(&x->mu);
+    (*ctr)++;
+    pthread_mutex_unlock(&x->mu);
+}
+
+void edhoc4_db_stats_get(edhoc4_db_index *x, edhoc4_db_stats *out) {
+    if (!x || !out) return;
+    pthread_mutex_lock(&x->mu);
+    *out = x->stats;
+    pthread_mutex_unlock(&x->mu);
+}
+
+void edhoc4_db_set_rate(edhoc4_db_index *x, double per_sec, double burst) {
+    if (!x) return;
+    pthread_mutex_lock(&x->mu);
+    x->rate = per_sec > 0 ? per_sec : 0;
+    x->burst = burst >= 1 ? burst : 1;
+    memset(x->rl, 0, sizeof(x->rl));
+    pthread_mutex_unlock(&x->mu);
+}
+
+/* token bucket of `client`; 1 = take a token, 0 = over the rate. A full
+ * table evicts the bucket the hash names (it restarts full: never stricter
+ * than configured). */
+static int rate_take(edhoc4_db_index *x, const char *client) {
+    if (!client || x->rate <= 0) return 1;
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    unsigned long h = 5381;
+    for (const char *p = client; *p; p++) h = h * 33 + (unsigned char)*p;
+    pthread_mutex_lock(&x->mu);
+    rate_ent *r = &x->rl[h % E4_RATE_BUCKETS];
+    if (!r->used || strncmp(r->client, client, sizeof(r->client) - 1) != 0) {
+        snprintf(r->client, sizeof(r->client), "%s", client);
+        r->tokens = x->burst;
+        r->last = now;
+        r->used = 1;
+    }
+    double dt = (now.tv_sec - r->last.tv_sec) + (now.tv_nsec - r->last.tv_nsec) / 1e9;
+    r->last = now;
+    r->tokens += dt * x->rate;
+    if (r->tokens > x->burst) r->tokens = x->burst;
+    int ok = r->tokens >= 1;
+    if (ok)
+        r->tokens -= 1;
+    else
+        x->stats.rej_rate++;
+    pthread_mutex_unlock(&x->mu);
+    return ok;
 }
 
 size_t edhoc4_db_index_count(edhoc4_db_index *x, const char *id) {
@@ -264,6 +363,12 @@ static int erase_slot(edhoc4_db_index *idx, const char *id, const char *p, int s
 
 int edhoc4_db_handle_msg1(edhoc4_db_index *idx, edhoc4_ctx *ctx, edhoc4_db_rec *rec, const uint8_t *in, size_t in_len,
                           uint8_t *out, size_t out_cap, size_t *out_len) {
+    return edhoc4_db_handle_msg1_from(idx, NULL, ctx, rec, in, in_len, out, out_cap, out_len);
+}
+
+int edhoc4_db_handle_msg1_from(edhoc4_db_index *idx, const char *client, edhoc4_ctx *ctx, edhoc4_db_rec *rec,
+                               const uint8_t *in, size_t in_len, uint8_t *out, size_t out_cap, size_t *out_len) {
+    uint8_t h_ct[32];
     char p[1400];
     uint8_t kid[E4_KEYID_LEN];
     struct stat st;
@@ -275,7 +380,19 @@ int edhoc4_db_handle_msg1(edhoc4_db_index *idx, edhoc4_ctx *ctx, edhoc4_db_rec *
     /* clear KeyID_B -> (record, slot); unknown: rejected from memory, without
      * touching the disk and before any KEM operation */
     if (edhoc4_r_peek_keyid(in, in_len, kid) != E4_OK) return E4_ERR_PARSE;
-    if (edhoc4_db_index_get(idx, kid, rec->id, sizeof(rec->id), &slot) != E4_OK) return E4_ERR_PEER;
+    if (edhoc4_db_index_get(idx, kid, rec->id, sizeof(rec->id), &slot) != E4_OK) {
+        stat_inc(idx, &idx->stats.rej_unknown_keyid);
+        return E4_ERR_PEER;
+    }
+    /* cheap rejections first, from memory (no disk, no KEM): a ct_B already
+     * seen under this KeyID, a client over its rate. The replay check is
+     * repeated under the record lock below (two copies racing). */
+    crypto_hash_sha256(h_ct, in + E4_KEYID_LEN, E4_XWING_CT);
+    if (replay_seen(idx, kid, h_ct)) {
+        stat_inc(idx, &idx->stats.rej_replay);
+        return E4_ERR_REPLAY;
+    }
+    if (!rate_take(idx, client)) return E4_ERR_RATE;
     rec->idx = idx;
     snprintf(rec->dir, sizeof(rec->dir), "%s/%s", idx->root, rec->id);
     if (stat(rec->dir, &st) != 0 || !S_ISDIR(st.st_mode)) {
@@ -300,14 +417,25 @@ int edhoc4_db_handle_msg1(edhoc4_db_index *idx, edhoc4_ctx *ctx, edhoc4_db_rec *
         rc = E4_ERR_KEYID;
     } else if (slot == info.active && read_file(rec->dir, "ue.vk", rec->ue_vk, E4_MLDSA_PK) == 0 &&
                read_file(rec->dir, "id_cred", rec->id_cred, E4_ID_CRED) == 0) {
-        /* an old sk_B whose erasure did not happen (crash): erase it now */
-        if (info.valid[1 - slot]) erase_slot(idx, rec->id, p, 1 - slot);
-        rec->slot = slot;
-        edhoc4_init_responder(ctx, &rec->server, rec->ue_pub);
-        edhoc4_set_lookup(ctx, edhoc4_db_lookup, rec);
-        rc = edhoc4_r_handle_msg1(ctx, in, in_len, out, out_cap, out_len);
-        if (rc != E4_OK) edhoc4_ctx_wipe(ctx);
+        /* replay re-check under the record lock: two copies of one
+         * message_1 cannot both pass */
+        if (replay_seen(idx, kid, h_ct)) {
+            stat_inc(idx, &idx->stats.rej_replay);
+            rc = E4_ERR_REPLAY;
+        } else {
+            /* an old sk_B whose erasure did not happen (crash): erase it now */
+            if (info.valid[1 - slot]) erase_slot(idx, rec->id, p, 1 - slot);
+            rec->slot = slot;
+            edhoc4_init_responder(ctx, &rec->server, rec->ue_pub);
+            edhoc4_set_lookup(ctx, edhoc4_db_lookup, rec);
+            rc = edhoc4_r_handle_msg1(ctx, in, in_len, out, out_cap, out_len);
+            if (rc == E4_ERR_AEAD || rc == E4_ERR_KEM) stat_inc(idx, &idx->stats.rej_aead_msg1);
+            /* past the AEAD: this ct_B started a session */
+            if (rc == E4_OK || rc == E4_ERR_PEER || rc == E4_ERR_KEYID_INNER) replay_add(idx, kid, h_ct);
+            if (rc != E4_OK) edhoc4_ctx_wipe(ctx);
+        }
     }
+
     /* else: the KeyID names the older slot while a newer one exists; the UE
      * holds the newer key (NEXT was written before message_3) */
     unlock_rec(fd);
@@ -435,10 +563,45 @@ void edhoc4_db_rec_wipe(edhoc4_db_rec *rec) {
 
 /* ---- UE ---- */
 
+static void ue_dir(const char *path, char *dir, size_t cap) {
+    snprintf(dir, cap, "%s", path);
+    char *s = strrchr(dir, '/');
+    if (s)
+        *s = 0;
+    else
+        snprintf(dir, cap, ".");
+}
+
+/* trust anchor next to ue.rec: VK_R and ID_CRED_R */
+static int ue_load_anchor(const char *path, edhoc4_ue_state *st) {
+    char d[1300];
+    ue_dir(path, d, sizeof(d));
+    if (read_file(d, "dn.vk", st->peer_vk, E4_MLDSA_PK) != 0 ||
+        read_file(d, "dn.id_cred", st->peer_id_cred, E4_ID_CRED) != 0)
+        return E4_ERR_NOPIN;
+    return E4_OK;
+}
+
+int edhoc4_ue_lock(const char *path) {
+    char d[1300];
+    if (!path) return E4_ERR_ARG;
+    ue_dir(path, d, sizeof(d));
+    int fd = lock_rec(d);
+    return fd < 0 ? E4_ERR_ARG : fd;
+}
+
+void edhoc4_ue_unlock(int fd) { unlock_rec(fd); }
+
+void edhoc4_ue_init_ctx(edhoc4_ctx *ctx, const edhoc4_ue_state *st) {
+    edhoc4_init_initiator(ctx, &st->self, st->peer_pk);
+    edhoc4_pin_peer(ctx, st->peer_id_cred, st->peer_vk);
+}
+
 int edhoc4_ue_load(const char *path, edhoc4_ue_state *st) {
     edhoc4_rec_info info;
     if (!path || !st) return E4_ERR_ARG;
     memset(st, 0, sizeof(*st));
+    if (ue_load_anchor(path, st) != E4_OK) return E4_ERR_NOPIN;
     int rc = edhoc4_rec_load(path, -1, &st->self, st->peer_pk, &info);
     if (rc != E4_OK) return rc;
     st->slot = info.active;
@@ -450,6 +613,7 @@ int edhoc4_ue_fallback(const char *path, edhoc4_ue_state *st) {
     if (!path || !st || !st->using_next) return E4_ERR_STATE;
     int cur = 1 - st->slot;
     edhoc4_ue_state_wipe(st);
+    if (ue_load_anchor(path, st) != E4_OK) return E4_ERR_NOPIN;
     int rc = edhoc4_rec_load(path, cur, &st->self, st->peer_pk, NULL);
     st->slot = cur;
     st->has_next = 1; /* NEXT is kept */

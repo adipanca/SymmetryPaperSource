@@ -43,7 +43,8 @@ export -f run_one; export TMO MEM LIMIT
 trap 'kill $WD 2>/dev/null' EXIT
 
 MODELS=()
-for k in classical quantum kci pcs fs_noerase recovery nextkey noid_classical t7_classical; do
+for k in classical quantum kci pcs fs_noerase recovery nextkey noid_classical t7_classical \
+         expose_skA expose_skB nosig_skA nosig_skB keysub keysub_nopin pcs_transition pcs_transition_sigleak; do
   MODELS+=("edhoc_m4v5_$k.pv")
 done
 for m in 0 1 2 3; do for k in classical quantum kci; do MODELS+=("edhoc_m${m}_$k.pv"); done; done

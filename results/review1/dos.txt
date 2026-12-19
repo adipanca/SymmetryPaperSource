@@ -1,0 +1,21 @@
+DN-AAA CPU time per message_1 (bench/dos_bench 10000; thread CPU time; record on ext4, page cache warm; pregen pool)
+
+class    n      rc                           mean_us  median_us  p99_us   decaps_per_msg  signs_per_msg
+unknown  10000  unknown or mismatching peer  0.210    0.179      0.210    0.000           0.000
+replay   10000  message_1 replay             2.714    2.376      2.520    0.000           0.000
+forged   10000  AEAD auth failure            98.462   93.311     186.985  1.000           0.000
+valid    10000  ok                           427.136  386.347    962.009  1.000           1.000
+
+unknown KeyID: index lookup only (no disk, no KEM). replay: SHA-256(ct_B) + ring lookup, before the record is read.
+forged ct_B under a valid KeyID: record read + 1 X-Wing Decaps, AEAD fails, no KeyGen/Encaps/Sign.
+valid: Decaps + Encaps + Sign (next key from the pool) = the full responder cost of message_1.
+
+T9 (edhoc/dbtest.c):
+   T9a replayed message_1 (new session): E4_ERR_REPLAY, 0 Decaps          ok
+   T9b forged ct_B, valid KeyID: E4_ERR_AEAD, 1 Decaps, 0 signatures      ok
+   T9c unknown KeyID: E4_ERR_PEER, 0 Decaps                               ok
+   T9 counters: rej_replay, rej_aead_msg1, rej_unknown_keyid +1 each      ok
+   T9 ue-a session after the replay tests                                 ok
+   T9 replay after rotation: old KeyID unknown                            ok
+   token bucket 50/s burst 100: 100 Decaps, 50 rate-limited; other client ok ok
+   ue-a session after the rate-limit test                                 ok

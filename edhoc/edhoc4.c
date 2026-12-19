@@ -254,6 +254,10 @@ static _Thread_local unsigned long tls_decaps;
 
 unsigned long edhoc4_decaps_count(void) { return tls_decaps; }
 
+static _Thread_local unsigned long tls_signs;
+
+unsigned long edhoc4_sign_count(void) { return tls_signs; }
+
 /* Algorithm 1 (X-Wing Decaps) */
 static int xwing_decaps(uint8_t ss[E4_XWING_SS], const uint8_t ct[E4_XWING_CT], const uint8_t sk[E4_XWING_SK],
                         const uint8_t pk[E4_XWING_PK]) {
@@ -812,6 +816,7 @@ int edhoc4_r_peek_keyid(const uint8_t *in, size_t in_len, uint8_t kid[E4_KEYID_L
 /* Algorithm 3 (Message1, UE) */
 int edhoc4_i_make_msg1(edhoc4_ctx *ctx, uint8_t *out, size_t out_cap, size_t *out_len) {
     if (ctx->role != 1) return E4_ERR_STATE;
+    if (!ctx->peer_pinned) return E4_ERR_NOPIN; /* fail closed, nothing sent */
 
     /* next one-time key pair, announced in EAD_1 */
     if (next_keypair(ctx->new_pk, ctx->new_sk) != E4_OK) return E4_ERR_KEM;
@@ -906,9 +911,17 @@ int edhoc4_r_handle_msg1(edhoc4_ctx *ctx, const uint8_t *in, size_t in_len, uint
     int orc = edhoc4_r_open_msg1(ctx, in, in_len);
     if (orc != E4_OK) return orc;
 
-    /* (pk_A, VK_I) = Lookup(ID_CRED_I); falls back to the preloaded key */
-    if (ctx->lookup && ctx->lookup(ctx->peer_id_cred, ctx->peer_kem_pk, ctx->peer_sig_vk, ctx->lookup_arg) != 0)
-        return E4_ERR_PEER;
+    /* (pk_A, VK_I) = Lookup(ID_CRED_I), or the pinned (ID_CRED_I, VK_I);
+     * neither: fail closed */
+    if (ctx->lookup) {
+        if (ctx->lookup(ctx->peer_id_cred, ctx->peer_kem_pk, ctx->peer_sig_vk, ctx->lookup_arg) != 0)
+            return E4_ERR_PEER;
+    } else if (ctx->peer_pinned) {
+        if (sodium_memcmp(ctx->peer_id_cred, ctx->pin_id_cred, E4_ID_CRED) != 0) return E4_ERR_PEER;
+        memcpy(ctx->peer_sig_vk, ctx->pin_vk, E4_MLDSA_PK);
+    } else {
+        return E4_ERR_NOPIN;
+    }
 
     /* next one-time key pair, announced in EAD_2 */
     if (next_keypair(ctx->new_pk, ctx->new_sk) != E4_OK) return E4_ERR_KEM;
@@ -939,6 +952,7 @@ int edhoc4_r_handle_msg1(edhoc4_ctx *ctx, const uint8_t *in, size_t in_len, uint
     size_t sigmsg_len = sig_message(sigmsg, ctx->th2, ctx->self.id_cred, mac2);
     uint8_t sig_r[E4_MLDSA_SIG];
     size_t sig_r_len = 0;
+    tls_signs++;
     if (PQCLEAN_MLDSA44_CLEAN_crypto_sign_signature(sig_r, &sig_r_len, sigmsg, sigmsg_len, ctx->self.sig_sk) != 0)
         return E4_ERR_SIG;
     if (sig_r_len != E4_MLDSA_SIG) return E4_ERR_SIG;
@@ -992,6 +1006,7 @@ int edhoc4_r_handle_msg1(edhoc4_ctx *ctx, const uint8_t *in, size_t in_len, uint
 int edhoc4_i_handle_msg2(edhoc4_ctx *ctx, const uint8_t *in, size_t in_len, uint8_t *out, size_t out_cap,
                          size_t *out_len) {
     if (ctx->role != 1) return E4_ERR_STATE;
+    if (!ctx->peer_pinned) return E4_ERR_NOPIN;
     if (in_len != E4_XWING_CT + E4_PT2_LEN + E4_AEAD_TAG) return E4_ERR_PARSE;
 
     memcpy(ctx->ct_a, in, E4_XWING_CT);
@@ -1018,9 +1033,14 @@ int edhoc4_i_handle_msg2(edhoc4_ctx *ctx, const uint8_t *in, size_t in_len, uint
     size_t o = 0;
     memcpy(ctx->c_r, pt2 + o, E4_CONN_ID);
     o += E4_CONN_ID;
+    /* ID_CRED_R and VK_R must be the pinned trust anchor: a VK_R taken from
+     * PLAINTEXT_2 would let a holder of sk_B sign with its own ML-DSA key */
+    if (sodium_memcmp(pt2 + o, ctx->pin_id_cred, E4_ID_CRED) != 0 ||
+        sodium_memcmp(pt2 + o + E4_ID_CRED, ctx->pin_vk, E4_MLDSA_PK) != 0)
+        return E4_ERR_PEER;
     memcpy(ctx->peer_id_cred, pt2 + o, E4_ID_CRED);
     o += E4_ID_CRED;
-    memcpy(ctx->peer_sig_vk, pt2 + o, E4_MLDSA_PK);
+    memcpy(ctx->peer_sig_vk, ctx->pin_vk, E4_MLDSA_PK);
     o += E4_MLDSA_PK;
     const uint8_t *ead2 = pt2 + o;
     o += E4_EAD2_LEN;
@@ -1062,6 +1082,7 @@ int edhoc4_i_handle_msg2(edhoc4_ctx *ctx, const uint8_t *in, size_t in_len, uint
     size_t sigmsg3_len = sig_message(sigmsg3, ctx->th3, ctx->self.id_cred, mac3);
     uint8_t sig_i[E4_MLDSA_SIG];
     size_t sig_i_len = 0;
+    tls_signs++;
     if (PQCLEAN_MLDSA44_CLEAN_crypto_sign_signature(sig_i, &sig_i_len, sigmsg3, sigmsg3_len, ctx->self.sig_sk) != 0)
         return E4_ERR_SIG;
 
@@ -1121,9 +1142,9 @@ int edhoc4_r_handle_msg3(edhoc4_ctx *ctx, const uint8_t *in, size_t in_len, uint
     o += E4_MLDSA_PK;
     const uint8_t *sig_i = pt3 + o;
     o += E4_MLDSA_SIG;
-    /* VK_I must match the provisioned one when a lookup is configured */
-    if (ctx->lookup && sodium_memcmp(vk_i, ctx->peer_sig_vk, E4_MLDSA_PK) != 0) return E4_ERR_PEER;
-    memcpy(ctx->peer_sig_vk, vk_i, E4_MLDSA_PK);
+    /* VK_I must match the provisioned one (lookup or pin, set in message_1) */
+    if (!ctx->lookup && !ctx->peer_pinned) return E4_ERR_NOPIN;
+    if (sodium_memcmp(vk_i, ctx->peer_sig_vk, E4_MLDSA_PK) != 0) return E4_ERR_PEER;
 
     uint8_t mac3_c[E4_MAC_LEN];
     compute_mac(ctx->prk4e3m, ctx->th3, ctx->peer_id_cred, NULL, 0, mac3_c);
@@ -1198,8 +1219,18 @@ void edhoc4_set_lookup(edhoc4_ctx *ctx, edhoc4_lookup_fn fn, void *arg) {
     ctx->lookup_arg = arg;
 }
 
+void edhoc4_pin_peer(edhoc4_ctx *ctx, const uint8_t id_cred[E4_ID_CRED], const uint8_t vk[E4_MLDSA_PK]) {
+    memcpy(ctx->pin_id_cred, id_cred, E4_ID_CRED);
+    memcpy(ctx->pin_vk, vk, E4_MLDSA_PK);
+    memcpy(ctx->peer_sig_vk, vk, E4_MLDSA_PK);
+    ctx->peer_pinned = 1;
+}
+
 const char *edhoc4_strerror(int rc) {
     if (rc == E4_ERR_KEYID_INNER) return "KeyID_B in PT1 differs from the header";
+    if (rc == E4_ERR_NOPIN) return "no pinned peer verification key";
+    if (rc == E4_ERR_REPLAY) return "message_1 replay";
+    if (rc == E4_ERR_RATE) return "message_1 rate limit";
     switch (rc) {
     case E4_OK:
         return "ok";

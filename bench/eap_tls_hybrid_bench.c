@@ -183,6 +183,46 @@ static int pem_passwd_cb(char *buf, int size, int rwflag, void *u) {
     return (int)n;
 }
 
+/* certificate chain on the wire: number of certificates (and bytes) in the
+ * Certificate message each side sent, from the handshake message callback */
+static int g_leaf_only;             /* --leaf-only: SSL_MODE_NO_AUTO_CHAIN */
+static int g_certs_out, g_certs_in; /* client -> server, server -> client */
+static size_t g_cert_bytes_out, g_cert_bytes_in;
+
+static void count_certs(const unsigned char *p, size_t len, int tls13, int *n, size_t *bytes) {
+    size_t o = 4; /* msg_type, length */
+    if (tls13) {
+        if (o >= len) return;
+        o += 1 + p[o]; /* certificate_request_context */
+    }
+    if (o + 3 > len) return;
+    size_t end = o + 3 + ((size_t)p[o] << 16 | (size_t)p[o + 1] << 8 | p[o + 2]);
+    o += 3;
+    *n = 0;
+    *bytes = len;
+    while (o + 3 <= end && end <= len) {
+        size_t cl = (size_t)p[o] << 16 | (size_t)p[o + 1] << 8 | p[o + 2];
+        o += 3 + cl;
+        if (tls13) {
+            if (o + 2 > end) break;
+            o += 2 + ((size_t)p[o] << 8 | p[o + 1]);
+        }
+        (*n)++;
+    }
+}
+
+static void msg_cb(int write_p, int version, int content_type, const void *buf, size_t len, SSL *ssl, void *arg) {
+    (void)version;
+    (void)arg;
+    const unsigned char *p = buf;
+    if (content_type != SSL3_RT_HANDSHAKE || len < 4 || p[0] != SSL3_MT_CERTIFICATE) return;
+    int tls13 = SSL_version(ssl) >= TLS1_3_VERSION;
+    if (write_p)
+        count_certs(p, len, tls13, &g_certs_out, &g_cert_bytes_out);
+    else
+        count_certs(p, len, tls13, &g_certs_in, &g_cert_bytes_in);
+}
+
 static int tls_setup(tls_eng_t *e) {
     memset(e, 0, sizeof(*e));
 
@@ -212,6 +252,12 @@ static int tls_setup(tls_eng_t *e) {
      * for a one-shot benchmark handshake and keeps the post-Finished
      * flight shape simple (single bare ack instead of NewSessionTicket). */
     SSL_CTX_set_options(e->ctx, SSL_OP_NO_TICKET);
+    /* leaf only: send the client certificate without the CA (pre-installed
+     * at the DN-AAA); default: OpenSSL builds the chain from the CA store */
+    if (g_leaf_only) SSL_CTX_set_mode(e->ctx, SSL_MODE_NO_AUTO_CHAIN);
+    SSL_CTX_set_msg_callback(e->ctx, msg_cb);
+    g_certs_out = g_certs_in = -1;
+    g_cert_bytes_out = g_cert_bytes_in = 0;
 
     e->ssl = SSL_new(e->ctx);
     if (!e->ssl) return -1;
@@ -766,6 +812,8 @@ int main(int argc, char **argv) {
             csv = argv[++i];
         else if (!strcmp(argv[i], "--label") && i + 1 < argc)
             label = argv[++i];
+        else if (!strcmp(argv[i], "--leaf-only"))
+            g_leaf_only = 1;
         else if (!strcmp(argv[i], "-v"))
             g_verbose = 1;
         else {
@@ -830,6 +878,8 @@ int main(int argc, char **argv) {
 
     printf("== method %d (%s): %d/%d PASS", method, method_name(method), pass, iters);
     if (pass) printf("  mean=%.3f ms best=%.3f worst=%.3f", sum / pass, best, worst);
+    printf("  chain=%s certs C->S %d (%zu B) S->C %d (%zu B)", g_leaf_only ? "leaf" : "auto", g_certs_out,
+           g_cert_bytes_out, g_certs_in, g_cert_bytes_in);
     printf(" ==\n");
 
     if (cf) fclose(cf);

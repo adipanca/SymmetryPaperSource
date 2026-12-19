@@ -344,7 +344,12 @@ static long eng_react(eng_t *e, const uint8_t *in, size_t in_len, uint8_t *wire)
             rc = edhoc03_i_handle_msg2(&e->c3, msg, msg_len, e->out, sizeof(e->out), &olen);
         else
             rc = edhoc4_i_handle_msg2(&e->c4, msg, msg_len, e->out, sizeof(e->out), &olen);
-        if (rc != 0) return -1;
+        if (rc != 0) {
+            if (!e->classical)
+                fprintf(stderr, "  UE: message_2 refused: %s (MSK derived: %s)\n", edhoc4_strerror(rc),
+                        e->c4.done ? "yes" : "no");
+            return -1;
+        }
         if (!e->classical) {
             /* write-ahead: NEXT is durable before message_3 leaves */
             char p[512];
@@ -544,7 +549,7 @@ static int load_creds(eng_t *e) {
         edhoc03_init_initiator(&e->c3, e->method, &self, &peer);
     } else {
         /* g_ue holds the slot of this run (run_handshake) */
-        edhoc4_init_initiator(&e->c4, &g_ue.self, g_ue.peer_pk);
+        edhoc4_ue_init_ctx(&e->c4, &g_ue); /* pins (ID_CRED_R, VK_R) */
     }
     return 0;
 }
@@ -787,9 +792,11 @@ static int run_handshake(int method, result_t *r) {
     if (method <= 3) return run_once(method, r);
 
     snprintf(p, sizeof(p), "%s/ue.rec", g_uedir);
-    edhoc4_pool_fill(1); /* pregen: EAD_1 key ready before the clock (no-op inline) */
+    edhoc4_pool_fill(1);             /* pregen: EAD_1 key ready before the clock (no-op inline) */
+    int ue_lock = edhoc4_ue_lock(p); /* one handshake per UE record */
     if (edhoc4_ue_load(p, &g_ue) != E4_OK) {
         fprintf(stderr, "load %s failed\n", p);
+        edhoc4_ue_unlock(ue_lock);
         return -1;
     }
     int used_next = g_ue.using_next;
@@ -812,6 +819,7 @@ static int run_handshake(int method, result_t *r) {
     }
     r->used_next = used_next;
     edhoc4_ue_state_wipe(&g_ue);
+    edhoc4_ue_unlock(ue_lock);
     return rc;
 }
 

@@ -175,6 +175,28 @@ python3 bench/render_figures.py             # figures from notebook/figures.ipyn
   Message3; the DN-AAA commits its record with one `fdatasync` before
   Message4 and erases the old sk_B off the critical path. The KeyID_B index
   of the DN-AAA lives in memory and is rebuilt from the records at start-up.
+- **Peer verification keys are pinned (fail closed).** Provisioning
+  (`edhoc4_keygen`) writes the DN-AAA's VK_R and ID_CRED_R next to the UE
+  record (`dn.vk`, `dn.id_cred`); `edhoc4_ue_load` refuses to run without
+  them (`E4_ERR_NOPIN`, -12) and `edhoc4_ue_init_ctx` pins them. The UE
+  checks ID_CRED_R and VK_R of Plaintext2 against the pin before sigma_R
+  (`E4_ERR_PEER`), so a holder of a leaked one-time sk_B cannot sign
+  message_2 with its own ML-DSA key (test T8). The DN-AAA needs a lookup or
+  a pin and always compares VK_I of Plaintext3 with the provisioned key.
+- **Message1 replay cache and DoS limits.** Per KeyID_B the DN-AAA keeps the
+  SHA-256 of the last 8 ct_B whose message_1 passed the AEAD; the same ct_B
+  again is refused before any KEM operation (`E4_ERR_REPLAY`, -13). A
+  per-RADIUS-client token bucket (`edhoc_msg1_rate`, default 50/s,
+  `edhoc_msg1_burst` 100; `E4_ERR_RATE`, -14) applies before the Decaps.
+  Rejections are counted per class (unknown KeyID, replay, AEAD, rate) and
+  logged; the CPU cost per class is measured by `bench/dos_bench`.
+- **One handshake per UE record.** `edhoc4_ue_lock` takes `flock` on the UE
+  record directory from `edhoc4_ue_load` to the promotion; UERANSIM queues an
+  EAP-EDHOC start of a second PDU session until the running handshake ends.
+  On the DN-AAA, `edhoc4_db_commit` refuses a second commit under the same
+  KeyID (`E4_ERR_STATE`). Tests T9 (replay, forged ct_B, unknown KeyID, rate)
+  and T10 (two UE threads on one record, the DN-only race) are in
+  `edhoc/dbtest.c`.
 - **Test material.** `testing123` is the FreeRADIUS example RADIUS secret,
   the UE key/OP in `ueransim/` are the UERANSIM examples, and all
   certificates and key records are generated locally by the scripts; none is

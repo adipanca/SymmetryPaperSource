@@ -113,6 +113,8 @@ event UE_finish(bitstring, bitstring, bitstring).
 event DN_finish(bitstring, bitstring, bitstring).
 
 table recs(bitstring, kemsk, exponent, xpk).
+(* verification-key registry (world, ID_CRED, VK), filled by provisioning *)
+table vkreg(bitstring, bitstring, mdpk).
 
 let QXW = (! in(c, p:xpk); out(c, q_xpk(p))) | (! in(c, ct:bitstring); out(c, q_xct(ct))).
 let QED = ! in(c, p:edpk); out(c, qed(p)).
@@ -154,20 +156,22 @@ let UE(w:bitstring, A_pq:kemsk, A_x:exponent, pkB:xpk,
   let PRK2e = extract(TH2, ssA) in
   let K2 = expands(PRK2e, (lbl_K2, TH2)) in
   let PT2 = AEAD_dec(K2, encP2) in
-  let (=CR, =ID_CREDR, =pkSigR, EAD2:bitstring, MAC2:bitstring, sigR:bitstring) = PT2 in
+  get vkreg(=w, =ID_CREDR, vkR:mdpk) in
+  let (=CR, =ID_CREDR, vkRpt:mdpk, EAD2:bitstring, MAC2:bitstring, sigR:bitstring) = PT2 in
+  if vkRpt = vkR then
   let PRK3e2m = extract(PRK2e, ssB) in
   let MAC2chk = expands(PRK3e2m, (lbl_MAC2, TH2, ID_CREDR, EAD2, Len2)) in
-  let v2 = mdverify(pkSigR, sigR) in
   if MAC2 = MAC2chk then
-  if v2 = (TH2, ID_CREDR, MAC2) then
+  if mdverify(vkR, sigR) = (TH2, ID_CREDR, MAC2) then
   event UE_recv_M2(w, MAC2, TH2, EAD1, EAD2);
   (* write-ahead: NEXT = (Nsk_A, Npk_A, Npk_B) is stored before Message3 *)
   let TH3 = H((TH2, PT2)) in
   let PRK4e3m = PRK3e2m in
   let MAC3 = expands(PRK4e3m, (lbl_MAC3, TH3, ID_CREDI, Len3)) in
-  let sigI = mdsign((TH3, ID_CREDI, MAC3), skSigI) in
   let K3 = expands(PRK3e2m, (lbl_K3, TH3)) in
+  let sigI = mdsign((TH3, ID_CREDI, MAC3), skSigI) in
   let PT3 = (MAC3, pkSigI, sigI) in
+
   let Message3 = AEAD_enc(K3, PT3) in
   let TH4 = H((TH3, PT3)) in
   event UE_send_M3(w, MAC3, TH3, EAD1, EAD2);
@@ -220,19 +224,21 @@ let DN(w:bitstring, skSigR:mdsk, pkSigR:mdpk, pkSigI:mdpk) =
   let MAC2 = expands(PRK3e2m, (lbl_MAC2, TH2, ID_CREDR, EAD2, Len2)) in
   let sigR = mdsign((TH2, ID_CREDR, MAC2), skSigR) in
   let PT2 = (CR, ID_CREDR, pkSigR, EAD2, MAC2, sigR) in
+
   let TH3 = H((TH2, PT2)) in
   event DN_send_M2(w, MAC2, TH2, EAD1, EAD2);
   out(c, (ctA, AEAD_enc(K2, PT2)));
   in(c, Message3:bitstring);
   let K3 = expands(PRK3e2m, (lbl_K3, TH3)) in
   let PT3 = AEAD_dec(K3, Message3) in
-  let (MAC3r:bitstring, =pkSigI, sigIr:bitstring) = PT3 in
+  get vkreg(=w, =claimedI, vkI:mdpk) in
+  let (MAC3r:bitstring, vkIpt:mdpk, sigIr:bitstring) = PT3 in
+  if vkIpt = vkI then
   let TH4 = H((TH3, PT3)) in
   let PRK4e3m = PRK3e2m in
   let MAC3chk = expands(PRK4e3m, (lbl_MAC3, TH3, claimedI, Len3)) in
-  let v3 = mdverify(pkSigI, sigIr) in
   if MAC3r = MAC3chk then
-  if v3 = (TH3, claimedI, MAC3r) then
+  if mdverify(vkI, sigIr) = (TH3, claimedI, MAC3r) then
   event DN_recv_M3(w, MAC3r, TH3, EAD1, EAD2);
   (* commit (write-ahead): (Nsk_B, Npk_B, pk_A := Npk_A); old sk_B erased *)
   (* commit: the record of the next key, found by H(Npk_B) *)
@@ -256,6 +262,9 @@ process
   new skSigI:mdsk; new skSigR:mdsk;
   let pkSigI = mdpub(skSigI) in let pkSigR = mdpub(skSigR) in
   out(c, (pkSigI, pkSigR));
+  (* provisioning: the verification-key registry (honest, never written by
+     the attacker) *)
+  insert vkreg(W0, ID_CREDR, pkSigR); insert vkreg(W0, ID_CREDI, pkSigI);
   (
       ( ! (* one run = one one-time static X-Wing key pair per party *)
           new A_pq:kemsk; new A_x:exponent; new B_pq:kemsk; new B_x:exponent;

@@ -1,0 +1,292 @@
+Process 0 (that is, the initial process):
+{1}new skSigI2: mdsk;
+{2}new skSigR2: mdsk;
+{3}let pkSigI2: mdpk = mdpub(skSigI2) in
+{4}let pkSigR2: mdpk = mdpub(skSigR2) in
+{5}out(c, (pkSigI2,pkSigR2));
+{6}insert vkreg(W2,ID_CREDR,pkSigR2);
+{7}insert vkreg(W2,ID_CREDI,pkSigI2);
+{8}out(c, (ID_CREDI,ID_CREDR));
+{9}!
+{10}new A_pq: kemsk;
+{11}new A_x: exponent;
+{12}new B_pq: kemsk;
+{13}new B_x: exponent;
+{14}let pkA: xpk = xwpk(A_pq,A_x) in
+{15}let pkB: xpk = xwpk(B_pq,B_x) in
+{16}out(c, (pkA,pkB));
+{17}insert recs(H(pkB),B_pq,B_x,pkA);
+{18}out(c, (B_pq,B_x));
+(
+    {19}let w: bitstring = W2 in
+    {20}let A_pq_1: kemsk = A_pq in
+    {21}let A_x_1: exponent = A_x in
+    {22}let skSigI: mdsk = skSigI2 in
+    {23}new NA_pq: kemsk;
+    {24}new NA_x: exponent;
+    {25}let EAD1: bitstring = xwpk(NA_pq,NA_x) in
+    {26}let kidB: bitstring = H(pkB) in
+    {27}new sB: bitstring;
+    {28}new eB: exponent;
+    {29}let ctB: bitstring = xw_ct(pkB,sB,eB) in
+    {30}let ssB: bitstring = xw_ss(pkB,sB,eB) in
+    {31}let PT1: bitstring = (M_4,SuitesI,kidB,ID_CREDI,CI,EAD1) in
+    {32}let TH1: bitstring = H((kidB,ctB)) in
+    {33}let K1: bitstring = expands(extract(TH1,ssB),TH1) in
+    {34}let Message1: bitstring = (kidB,ctB,AEAD_enc(K1,PT1)) in
+    {35}event UE_send_M1(w,Message1);
+    {36}event UE_send_M1hdr(w,kidB,ctB);
+    {37}out(c, Message1);
+    {38}in(c, (ctA: bitstring,encP2: bitstring));
+    {39}let ssA: bitstring = xw_decaps(A_pq_1,A_x_1,ctA) in
+    {40}let TH2: bitstring = H((H(Message1),ctA,CR)) in
+    {41}let PRK2e: bitstring = extract(TH2,ssA) in
+    {42}let K2: bitstring = expands(PRK2e,(lbl_K2,TH2)) in
+    {43}let PT2: bitstring = AEAD_dec(K2,encP2) in
+    {72}get vkreg(=w,=ID_CREDR,vkR: mdpk) in
+    {44}let (=CR,=ID_CREDR,vkRpt: mdpk,EAD2: bitstring,MAC2: bitstring,sigR: bitstring) = PT2 in
+    {45}if (vkRpt = vkR) then
+    {46}let PRK3e2m: bitstring = extract(PRK2e,ssB) in
+    {47}let MAC2chk: bitstring = expands(PRK3e2m,(lbl_MAC2,TH2,ID_CREDR,EAD2,Len2)) in
+    {48}if (MAC2 = MAC2chk) then
+    {49}if (mdverify(vkR,sigR) = (TH2,ID_CREDR,MAC2)) then
+    {50}event UE_recv_M2(w,MAC2,TH2,EAD1,EAD2);
+    {51}let TH3: bitstring = H((TH2,PT2)) in
+    {52}let PRK4e3m: bitstring = PRK3e2m in
+    {53}let MAC3: bitstring = expands(PRK4e3m,(lbl_MAC3,TH3,ID_CREDI,Len3)) in
+    {54}let K3: bitstring = expands(PRK3e2m,(lbl_K3,TH3)) in
+    {55}let sigI: bitstring = mdsign((TH3,ID_CREDI,MAC3),skSigI) in
+    {56}let PT3: bitstring = (MAC3,pkSigI2,sigI) in
+    {57}let Message3: bitstring = AEAD_enc(K3,PT3) in
+    {58}let TH4: bitstring = H((TH3,PT3)) in
+    {59}event UE_send_M3(w,MAC3,TH3,EAD1,EAD2);
+    {60}out(c, Message3);
+    {61}in(c, Message4: bitstring);
+    {62}let K4: bitstring = expands(PRK4e3m,(lbl_K4,TH4)) in
+    {63}let PT4: bitstring = AEAD_dec(K4,Message4) in
+    {64}if (PT4 = EAD4empty) then
+    {65}event UE_recv_M4(w,Message4,TH4,EAD1,EAD2);
+    {66}let PRKout: bitstring = expands(PRK4e3m,(lbl_out,TH4)) in
+    {67}let MSK: bitstring = expands(PRKout,lbl_MSK) in
+    {68}let EMSK: bitstring = expands(PRKout,lbl_EMSK) in
+    {69}event UE_finish(w,MSK,EMSK);
+    {70}out(c, AEAD_enc(MSK,app_data_UE));
+    {71}out(c, AEAD_enc(MSK,MSK_test))
+) | (
+    {73}let w_1: bitstring = W2 in
+    {74}let skSigR: mdsk = skSigR2 in
+    {75}in(c, Message1_1: bitstring);
+    {76}let (kidB_1: bitstring,ctB_1: bitstring,encP1: bitstring) = Message1_1 in
+    {126}get recs(=kidB_1,B_pq_1: kemsk,B_x_1: exponent,pkA_1: xpk) in
+    {77}let pkB_1: xpk = xwpk(B_pq_1,B_x_1) in
+    {78}let ssB_1: bitstring = xw_decaps(B_pq_1,B_x_1,ctB_1) in
+    {79}let TH1_1: bitstring = H((kidB_1,ctB_1)) in
+    {80}let K1_1: bitstring = expands(extract(TH1_1,ssB_1),TH1_1) in
+    {81}let (=M_4,=SuitesI,kidP: bitstring,claimedI: bitstring,=CI,EAD1_1: bitstring) = AEAD_dec(K1_1,encP1) in
+    {82}if (claimedI = ID_CREDI) then
+    {83}if (kidP = kidB_1) then
+    {84}event DN_acc_M1(w_1,kidB_1,ctB_1);
+    {85}event DN_acc_inner(w_1,kidB_1,kidP);
+    {86}let NpkA: xpk = EAD1_1 in
+    {87}new NB_pq: kemsk;
+    {88}new NB_x: exponent;
+    {89}let EAD2_1: bitstring = xwpk(NB_pq,NB_x) in
+    {90}new sA: bitstring;
+    {91}new eA: exponent;
+    {92}let ctA_1: bitstring = xw_ct(pkA_1,sA,eA) in
+    {93}let ssA_1: bitstring = xw_ss(pkA_1,sA,eA) in
+    {94}let TH2_1: bitstring = H((H(Message1_1),ctA_1,CR)) in
+    {95}let PRK2e_1: bitstring = extract(TH2_1,ssA_1) in
+    {96}let K2_1: bitstring = expands(PRK2e_1,(lbl_K2,TH2_1)) in
+    {97}let PRK3e2m_1: bitstring = extract(PRK2e_1,ssB_1) in
+    {98}let MAC2_1: bitstring = expands(PRK3e2m_1,(lbl_MAC2,TH2_1,ID_CREDR,EAD2_1,Len2)) in
+    {99}let sigR_1: bitstring = mdsign((TH2_1,ID_CREDR,MAC2_1),skSigR) in
+    {100}let PT2_1: bitstring = (CR,ID_CREDR,pkSigR2,EAD2_1,MAC2_1,sigR_1) in
+    {101}let TH3_1: bitstring = H((TH2_1,PT2_1)) in
+    {102}event DN_send_M2(w_1,MAC2_1,TH2_1,EAD1_1,EAD2_1);
+    {103}out(c, (ctA_1,AEAD_enc(K2_1,PT2_1)));
+    {104}in(c, Message3_1: bitstring);
+    {105}let K3_1: bitstring = expands(PRK3e2m_1,(lbl_K3,TH3_1)) in
+    {106}let PT3_1: bitstring = AEAD_dec(K3_1,Message3_1) in
+    {125}get vkreg(=w_1,=claimedI,vkI: mdpk) in
+    {107}let (MAC3r: bitstring,vkIpt: mdpk,sigIr: bitstring) = PT3_1 in
+    {108}if (vkIpt = vkI) then
+    {109}let TH4_1: bitstring = H((TH3_1,PT3_1)) in
+    {110}let PRK4e3m_1: bitstring = PRK3e2m_1 in
+    {111}let MAC3chk: bitstring = expands(PRK4e3m_1,(lbl_MAC3,TH3_1,claimedI,Len3)) in
+    {112}if (MAC3r = MAC3chk) then
+    {113}if (mdverify(vkI,sigIr) = (TH3_1,claimedI,MAC3r)) then
+    {114}event DN_recv_M3(w_1,MAC3r,TH3_1,EAD1_1,EAD2_1);
+    {115}let K4_1: bitstring = expands(PRK4e3m_1,(lbl_K4,TH4_1)) in
+    {116}let Message4_1: bitstring = AEAD_enc(K4_1,EAD4empty) in
+    {117}event DN_send_M4(w_1,Message4_1,TH4_1,EAD1_1,EAD2_1);
+    {118}out(c, Message4_1);
+    {119}let PRKout_1: bitstring = expands(PRK4e3m_1,(lbl_out,TH4_1)) in
+    {120}let MSK_1: bitstring = expands(PRKout_1,lbl_MSK) in
+    {121}let EMSK_1: bitstring = expands(PRKout_1,lbl_EMSK) in
+    {122}event DN_finish(w_1,MSK_1,EMSK_1);
+    {123}out(c, AEAD_enc(MSK_1,app_data_DN));
+    {124}out(c, AEAD_enc(EMSK_1,EMSK_test))
+)
+
+--  Process 1 (that is, process 0, with let moved downwards):
+{1}new skSigI2: mdsk;
+{2}new skSigR2: mdsk;
+{4}let pkSigR2: mdpk = mdpub(skSigR2) in
+{3}let pkSigI2: mdpk = mdpub(skSigI2) in
+{5}out(c, (pkSigI2,pkSigR2));
+{6}insert vkreg(W2,ID_CREDR,pkSigR2);
+{7}insert vkreg(W2,ID_CREDI,pkSigI2);
+{8}out(c, (ID_CREDI,ID_CREDR));
+{9}!
+{10}new A_pq: kemsk;
+{11}new A_x: exponent;
+{12}new B_pq: kemsk;
+{13}new B_x: exponent;
+{15}let pkB: xpk = xwpk(B_pq,B_x) in
+{14}let pkA: xpk = xwpk(A_pq,A_x) in
+{16}out(c, (pkA,pkB));
+{17}insert recs(H(pkB),B_pq,B_x,pkA);
+{18}out(c, (B_pq,B_x));
+(
+    {23}new NA_pq: kemsk;
+    {24}new NA_x: exponent;
+    {27}new sB: bitstring;
+    {28}new eB: exponent;
+    {29}let ctB: bitstring = xw_ct(pkB,sB,eB) in
+    {26}let kidB: bitstring = H(pkB) in
+    {32}let TH1: bitstring = H((kidB,ctB)) in
+    {30}let ssB: bitstring = xw_ss(pkB,sB,eB) in
+    {33}let K1: bitstring = expands(extract(TH1,ssB),TH1) in
+    {25}let EAD1: bitstring = xwpk(NA_pq,NA_x) in
+    {31}let PT1: bitstring = (M_4,SuitesI,kidB,ID_CREDI,CI,EAD1) in
+    {34}let Message1: bitstring = (kidB,ctB,AEAD_enc(K1,PT1)) in
+    {19}let w: bitstring = W2 in
+    {35}event UE_send_M1(w,Message1);
+    {36}event UE_send_M1hdr(w,kidB,ctB);
+    {37}out(c, Message1);
+    {38}in(c, (ctA: bitstring,encP2: bitstring));
+    {21}let A_x_1: exponent = A_x in
+    {20}let A_pq_1: kemsk = A_pq in
+    {39}let ssA: bitstring = xw_decaps(A_pq_1,A_x_1,ctA) in
+    {40}let TH2: bitstring = H((H(Message1),ctA,CR)) in
+    {41}let PRK2e: bitstring = extract(TH2,ssA) in
+    {42}let K2: bitstring = expands(PRK2e,(lbl_K2,TH2)) in
+    {43}let PT2: bitstring = AEAD_dec(K2,encP2) in
+    {72}get vkreg(=w,=ID_CREDR,vkR: mdpk) in
+    {44}let (=CR,=ID_CREDR,vkRpt: mdpk,EAD2: bitstring,MAC2: bitstring,sigR: bitstring) = PT2 in
+    {45}if (vkRpt = vkR) then
+    {46}let PRK3e2m: bitstring = extract(PRK2e,ssB) in
+    {47}let MAC2chk: bitstring = expands(PRK3e2m,(lbl_MAC2,TH2,ID_CREDR,EAD2,Len2)) in
+    {48}if (MAC2 = MAC2chk) then
+    {49}if (mdverify(vkR,sigR) = (TH2,ID_CREDR,MAC2)) then
+    {50}event UE_recv_M2(w,MAC2,TH2,EAD1,EAD2);
+    {52}let PRK4e3m: bitstring = PRK3e2m in
+    {51}let TH3: bitstring = H((TH2,PT2)) in
+    {53}let MAC3: bitstring = expands(PRK4e3m,(lbl_MAC3,TH3,ID_CREDI,Len3)) in
+    {59}event UE_send_M3(w,MAC3,TH3,EAD1,EAD2);
+    {22}let skSigI: mdsk = skSigI2 in
+    {55}let sigI: bitstring = mdsign((TH3,ID_CREDI,MAC3),skSigI) in
+    {56}let PT3: bitstring = (MAC3,pkSigI2,sigI) in
+    {54}let K3: bitstring = expands(PRK3e2m,(lbl_K3,TH3)) in
+    {57}let Message3: bitstring = AEAD_enc(K3,PT3) in
+    {60}out(c, Message3);
+    {61}in(c, Message4: bitstring);
+    {58}let TH4: bitstring = H((TH3,PT3)) in
+    {62}let K4: bitstring = expands(PRK4e3m,(lbl_K4,TH4)) in
+    {63}let PT4: bitstring = AEAD_dec(K4,Message4) in
+    {64}if (PT4 = EAD4empty) then
+    {65}event UE_recv_M4(w,Message4,TH4,EAD1,EAD2);
+    {66}let PRKout: bitstring = expands(PRK4e3m,(lbl_out,TH4)) in
+    {68}let EMSK: bitstring = expands(PRKout,lbl_EMSK) in
+    {67}let MSK: bitstring = expands(PRKout,lbl_MSK) in
+    {69}event UE_finish(w,MSK,EMSK);
+    {70}out(c, AEAD_enc(MSK,app_data_UE));
+    {71}out(c, AEAD_enc(MSK,MSK_test))
+) | (
+    {75}in(c, Message1_1: bitstring);
+    {76}let (kidB_1: bitstring,ctB_1: bitstring,encP1: bitstring) = Message1_1 in
+    {126}get recs(=kidB_1,B_pq_1: kemsk,B_x_1: exponent,pkA_1: xpk) in
+    {78}let ssB_1: bitstring = xw_decaps(B_pq_1,B_x_1,ctB_1) in
+    {79}let TH1_1: bitstring = H((kidB_1,ctB_1)) in
+    {80}let K1_1: bitstring = expands(extract(TH1_1,ssB_1),TH1_1) in
+    {81}let (=M_4,=SuitesI,kidP: bitstring,claimedI: bitstring,=CI,EAD1_1: bitstring) = AEAD_dec(K1_1,encP1) in
+    {82}if (claimedI = ID_CREDI) then
+    {83}if (kidP = kidB_1) then
+    {73}let w_1: bitstring = W2 in
+    {84}event DN_acc_M1(w_1,kidB_1,ctB_1);
+    {85}event DN_acc_inner(w_1,kidB_1,kidP);
+    {87}new NB_pq: kemsk;
+    {88}new NB_x: exponent;
+    {90}new sA: bitstring;
+    {91}new eA: exponent;
+    {92}let ctA_1: bitstring = xw_ct(pkA_1,sA,eA) in
+    {94}let TH2_1: bitstring = H((H(Message1_1),ctA_1,CR)) in
+    {93}let ssA_1: bitstring = xw_ss(pkA_1,sA,eA) in
+    {95}let PRK2e_1: bitstring = extract(TH2_1,ssA_1) in
+    {97}let PRK3e2m_1: bitstring = extract(PRK2e_1,ssB_1) in
+    {89}let EAD2_1: bitstring = xwpk(NB_pq,NB_x) in
+    {98}let MAC2_1: bitstring = expands(PRK3e2m_1,(lbl_MAC2,TH2_1,ID_CREDR,EAD2_1,Len2)) in
+    {102}event DN_send_M2(w_1,MAC2_1,TH2_1,EAD1_1,EAD2_1);
+    {74}let skSigR: mdsk = skSigR2 in
+    {99}let sigR_1: bitstring = mdsign((TH2_1,ID_CREDR,MAC2_1),skSigR) in
+    {100}let PT2_1: bitstring = (CR,ID_CREDR,pkSigR2,EAD2_1,MAC2_1,sigR_1) in
+    {96}let K2_1: bitstring = expands(PRK2e_1,(lbl_K2,TH2_1)) in
+    {103}out(c, (ctA_1,AEAD_enc(K2_1,PT2_1)));
+    {104}in(c, Message3_1: bitstring);
+    {101}let TH3_1: bitstring = H((TH2_1,PT2_1)) in
+    {105}let K3_1: bitstring = expands(PRK3e2m_1,(lbl_K3,TH3_1)) in
+    {106}let PT3_1: bitstring = AEAD_dec(K3_1,Message3_1) in
+    {125}get vkreg(=w_1,=claimedI,vkI: mdpk) in
+    {107}let (MAC3r: bitstring,vkIpt: mdpk,sigIr: bitstring) = PT3_1 in
+    {108}if (vkIpt = vkI) then
+    {110}let PRK4e3m_1: bitstring = PRK3e2m_1 in
+    {111}let MAC3chk: bitstring = expands(PRK4e3m_1,(lbl_MAC3,TH3_1,claimedI,Len3)) in
+    {112}if (MAC3r = MAC3chk) then
+    {113}if (mdverify(vkI,sigIr) = (TH3_1,claimedI,MAC3r)) then
+    {114}event DN_recv_M3(w_1,MAC3r,TH3_1,EAD1_1,EAD2_1);
+    {109}let TH4_1: bitstring = H((TH3_1,PT3_1)) in
+    {115}let K4_1: bitstring = expands(PRK4e3m_1,(lbl_K4,TH4_1)) in
+    {116}let Message4_1: bitstring = AEAD_enc(K4_1,EAD4empty) in
+    {117}event DN_send_M4(w_1,Message4_1,TH4_1,EAD1_1,EAD2_1);
+    {118}out(c, Message4_1);
+    {119}let PRKout_1: bitstring = expands(PRK4e3m_1,(lbl_out,TH4_1)) in
+    {121}let EMSK_1: bitstring = expands(PRKout_1,lbl_EMSK) in
+    {120}let MSK_1: bitstring = expands(PRKout_1,lbl_MSK) in
+    {122}event DN_finish(w_1,MSK_1,EMSK_1);
+    {123}out(c, AEAD_enc(MSK_1,app_data_DN));
+    {124}out(c, AEAD_enc(EMSK_1,EMSK_test))
+)
+
+-- Query inj-event(UE_recv_M2(W2,x,t,a,b)) ==> inj-event(DN_send_M2(W2,x,t,a,b)) in process 1.
+Translating the process into Horn clauses...
+Completing...
+200 rules inserted. Base: 175 rules (77 with conclusion selected). Queue: 17 rules.
+400 rules inserted. Base: 289 rules (87 with conclusion selected). Queue: 8 rules.
+Starting query inj-event(UE_recv_M2(W2,x,t,a,b)) ==> inj-event(DN_send_M2(W2,x,t,a,b))
+goal reachable: b-inj-event(DN_send_M2(W2,expands(extract(extract(H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),xw_ss(xwpk(A_pq_2,A_x_2),sA_1,eA_1)),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),(lbl_MAC2,H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),ID_CREDR[],xwpk(NB_pq_1,NB_x_1),Len2)),H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),xwpk(NA_pq_1,NA_x_1),xwpk(NB_pq_1,NB_x_1)),@occ102_1) -> inj-event(UE_recv_M2(W2,expands(extract(extract(H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),xw_ss(xwpk(A_pq_2,A_x_2),sA_1,eA_1)),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),(lbl_MAC2,H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),ID_CREDR[],xwpk(NB_pq_1,NB_x_1),Len2)),H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),xwpk(NA_pq_1,NA_x_1),xwpk(NB_pq_1,NB_x_1)),@occ50_1)
+The hypothesis occurs strictly before the conclusion.
+Abbreviations:
+B_pq_2 = B_pq[!1 = @sid]
+B_x_2 = B_x[!1 = @sid]
+sB_1 = sB[!1 = @sid]
+eB_1 = eB[!1 = @sid]
+NA_pq_1 = NA_pq[!1 = @sid]
+NA_x_1 = NA_x[!1 = @sid]
+A_pq_2 = A_pq[!1 = @sid]
+A_x_2 = A_x[!1 = @sid]
+sA_1 = sA[pkA_1 = xwpk(A_pq_2,A_x_2),B_x_1 = B_x_2,B_pq_1 = B_pq_2,Message1_1 = (H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1)))),!1 = @sid_1]
+eA_1 = eA[pkA_1 = xwpk(A_pq_2,A_x_2),B_x_1 = B_x_2,B_pq_1 = B_pq_2,Message1_1 = (H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1)))),!1 = @sid_1]
+NB_pq_1 = NB_pq[pkA_1 = xwpk(A_pq_2,A_x_2),B_x_1 = B_x_2,B_pq_1 = B_pq_2,Message1_1 = (H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1)))),!1 = @sid_1]
+NB_x_1 = NB_x[pkA_1 = xwpk(A_pq_2,A_x_2),B_x_1 = B_x_2,B_pq_1 = B_pq_2,Message1_1 = (H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1)))),!1 = @sid_1]
+@occ50_1 = @occ50[vkR = mdpub(skSigR2[]),encP2 = AEAD_enc(expands(extract(H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),xw_ss(xwpk(A_pq_2,A_x_2),sA_1,eA_1)),(lbl_K2,H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)))),(CR,ID_CREDR[],mdpub(skSigR2[]),xwpk(NB_pq_1,NB_x_1),expands(extract(extract(H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),xw_ss(xwpk(A_pq_2,A_x_2),sA_1,eA_1)),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),(lbl_MAC2,H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),ID_CREDR[],xwpk(NB_pq_1,NB_x_1),Len2)),mdsign((H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),ID_CREDR[],expands(extract(extract(H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),xw_ss(xwpk(A_pq_2,A_x_2),sA_1,eA_1)),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),(lbl_MAC2,H((H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1))))),xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),CR)),ID_CREDR[],xwpk(NB_pq_1,NB_x_1),Len2))),skSigR2[]))),ctA = xw_ct(xwpk(A_pq_2,A_x_2),sA_1,eA_1),!1 = @sid]
+@occ102_1 = @occ102[pkA_1 = xwpk(A_pq_2,A_x_2),B_x_1 = B_x_2,B_pq_1 = B_pq_2,Message1_1 = (H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1),AEAD_enc(expands(extract(H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1))),xw_ss(xwpk(B_pq_2,B_x_2),sB_1,eB_1)),H((H(xwpk(B_pq_2,B_x_2)),xw_ct(xwpk(B_pq_2,B_x_2),sB_1,eB_1)))),(M_4,SuitesI,H(xwpk(B_pq_2,B_x_2)),ID_CREDI[],CI,xwpk(NA_pq_1,NA_x_1)))),!1 = @sid_1]
+RESULT inj-event(UE_recv_M2(W2,x,t,a,b)) ==> inj-event(DN_send_M2(W2,x,t,a,b)) is true.
+
+--------------------------------------------------------------
+Verification summary:
+
+Query inj-event(UE_recv_M2(W2,x,t,a,b)) ==> inj-event(DN_send_M2(W2,x,t,a,b)) is true.
+
+--------------------------------------------------------------
+

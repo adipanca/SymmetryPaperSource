@@ -1,0 +1,7 @@
+label,mode,ok,msg1_bytes,msg2_bytes,msg3_bytes,msg4_bytes,total_bytes,msg1_frags,msg2_frags,msg3_frags,msg4_frags,round_trips,cert_type,group
+hybrid,chain,1,1509,12553,10952,23,25037,2,13,11,1,28,x509,X25519MLKEM768
+hybrid,leaf,1,1509,8359,6758,23,16649,2,9,7,1,20,x509,X25519MLKEM768
+hybrid,rpk,1,1521,5479,3899,23,10922,2,6,4,1,14,rpk,X25519MLKEM768
+classic,chain,1,225,1654,1264,23,3166,1,2,2,1,7,x509,x25519
+classic,leaf,1,225,1126,736,23,2110,1,2,1,1,6,x509,x25519
+classic,rpk,1,237,622,253,23,1135,1,1,1,1,5,rpk,x25519

@@ -34,3 +34,8 @@ proverif/results/runs/
 notebook/output/
 notebook/*.png
 figures/rendered/
+bench/.params/
+bench/t8_rogue
+bench/dos_bench
+bench/params_bench
+bench/tls_rpk_sizes

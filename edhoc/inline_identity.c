@@ -65,6 +65,7 @@ int main(void) {
     for (int k = 0; k < 3; k++) {
         size_t n1, n2, n3, n4;
         edhoc4_init_initiator(&I, &g_ue, ue_peer);
+        edhoc4_pin_peer(&I, aaa.id_cred, aaa.sig_vk);
         edhoc4_init_responder(&R, &aaa, aaa_peer);
         edhoc4_set_lookup(&R, lookup, NULL);
         if (edhoc4_i_make_msg1(&I, m1, sizeof(m1), &n1) || edhoc4_r_handle_msg1(&R, m1, n1, m2, sizeof(m2), &n2) ||

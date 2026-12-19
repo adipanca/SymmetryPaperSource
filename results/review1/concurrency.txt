@@ -1,0 +1,9 @@
+Concurrent sessions of one UE (T10, edhoc/dbtest.c; UE lock = flock on the UE record directory)
+   T10 2 UE threads, same record, 1000 x 2 sessions: all complete         ok
+   T10 DN-only race, 100 x: one commit, the other E4_ERR_STATE; next run ok ok
+ RESULT: PASS
+
+UERANSIM: an EAP-EDHOC start of another PDU session while a handshake runs is queued and started when
+that handshake ends (promotion, EAP-Failure, protocol error); flock on the record from the start to the end.
+nr-ue builds with the change (UERANSIM v3.2.7 + patch). Full-stack test with two PDU sessions: not run
+(needs root for the TUN devices of the UPF and the UE; not available in this session).

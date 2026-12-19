@@ -73,6 +73,8 @@ extern "C" {
 size_t edhoc4_msg1_len(void);
 /* X-Wing decapsulations by the calling thread (rejection diagnostics) */
 unsigned long edhoc4_decaps_count(void);
+/* ML-DSA signatures made by this thread (handshake only) */
+unsigned long edhoc4_sign_count(void);
 
 #define E4_MSK_LEN  64
 #define E4_EMSK_LEN 64
@@ -146,6 +148,12 @@ typedef struct {
     /* responder: optional per-UE key lookup (set after edhoc4_init_responder) */
     edhoc4_lookup_fn lookup;
     void *lookup_arg;
+
+    /* pinned peer (trust anchor): UE pins (ID_CRED_R, VK_R) before message_1,
+     * a DN-AAA without lookup pins (ID_CRED_I, VK_I); see edhoc4_pin_peer */
+    int peer_pinned;
+    uint8_t pin_id_cred[E4_ID_CRED];
+    uint8_t pin_vk[E4_MLDSA_PK];
 } edhoc4_ctx;
 
 /* ---- credential generation (test / provisioning helper) ---- */
@@ -282,6 +290,13 @@ int edhoc4_r_handle_msg3(edhoc4_ctx *ctx, const uint8_t *in, size_t in_len, uint
  * edhoc4_init_responder, from KeyID_B (edhoc4_r_peek_keyid). */
 void edhoc4_set_lookup(edhoc4_ctx *ctx, edhoc4_lookup_fn fn, void *arg);
 
+/* Pin the peer's ID_CRED and ML-DSA-44 verification key (provisioned trust
+ * anchor). Initiator: mandatory; ID_CRED_R and VK_R of PLAINTEXT_2 must equal
+ * the pinned values (E4_ERR_PEER), checked before sigma_R; without a pin the
+ * handshake fails closed (E4_ERR_NOPIN). Responder: a lookup or a pin is
+ * mandatory (E4_ERR_NOPIN); VK_I of PLAINTEXT_3 is always compared. */
+void edhoc4_pin_peer(edhoc4_ctx *ctx, const uint8_t id_cred[E4_ID_CRED], const uint8_t vk[E4_MLDSA_PK]);
+
 /* after success: install next-session keys, erase the old one-time sk and the
  * whole session context. Export MSK/EMSK first, then persist creds/peer_pk. */
 int edhoc4_commit(edhoc4_ctx *ctx, edhoc4_creds *creds, uint8_t peer_pk[E4_XWING_PK]);
@@ -307,6 +322,9 @@ const char *edhoc4_strerror(int rc);
 #define E4_ERR_PEER        -9
 #define E4_ERR_KEYID       -10 /* KeyID_B names no valid record slot */
 #define E4_ERR_KEYID_INNER -11
+#define E4_ERR_NOPIN       -12 /* no pinned peer VK and no lookup */
+#define E4_ERR_REPLAY      -13 /* message_1 ct_B seen before (DN-AAA) */
+#define E4_ERR_RATE        -14 /* message_1 rate limit (DN-AAA) */
 
 #ifdef __cplusplus
 }

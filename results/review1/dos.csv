@@ -1,0 +1,5 @@
+class,n,rc,mean_us,median_us,p99_us,decaps_per_msg,signs_per_msg
+unknown,10000,unknown or mismatching peer,0.210,0.179,0.210,0.000,0.000
+replay,10000,message_1 replay,2.714,2.376,2.520,0.000,0.000
+forged,10000,AEAD auth failure,98.462,93.311,186.985,1.000,0.000
+valid,10000,ok,427.136,386.347,962.009,1.000,1.000

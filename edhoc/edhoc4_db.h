@@ -43,6 +43,11 @@
  *   edhoc4_ue_promote     after message_4: zero the slot in use (the old
  *                         sk_A) + fdatasync, off the critical path.
  *
+ * The UE pins the DN-AAA's (ID_CRED_R, VK_R) from dn.id_cred / dn.vk next to
+ * ue.rec (written by edhoc4_keygen); without them it refuses to run.
+ * edhoc4_ue_lock serialises handshakes on one UE record (another PDU session,
+ * another process): load ... promote run under one lock.
+ *
  * Record file operations take flock(<record>/.lock); radiusd is
  * multi-threaded, the index has its own mutex.
  */
@@ -81,6 +86,26 @@ int edhoc4_db_lookup(const uint8_t id_cred[E4_ID_CRED], uint8_t pk_a[E4_XWING_PK
 int edhoc4_db_handle_msg1(edhoc4_db_index *idx, edhoc4_ctx *ctx, edhoc4_db_rec *rec, const uint8_t *in, size_t in_len,
                           uint8_t *out, size_t out_cap, size_t *out_len);
 
+/* As edhoc4_db_handle_msg1, with the DoS defences of the DN-AAA, all before
+ * any KEM operation: a ct_B already seen under this KeyID (ring of the last
+ * 8 SHA-256(ct_B) that passed the AEAD) is E4_ERR_REPLAY; a `client` (RADIUS
+ * client, e.g. its address; NULL: no limit) over its token bucket
+ * (edhoc4_db_set_rate) is E4_ERR_RATE. */
+int edhoc4_db_handle_msg1_from(edhoc4_db_index *idx, const char *client, edhoc4_ctx *ctx, edhoc4_db_rec *rec,
+                               const uint8_t *in, size_t in_len, uint8_t *out, size_t out_cap, size_t *out_len);
+
+/* rejected message_1 per class (since edhoc4_db_index_open) */
+typedef struct {
+    unsigned long rej_unknown_keyid; /* no index entry: no disk, no KEM     */
+    unsigned long rej_replay;        /* ct_B seen before: no KEM            */
+    unsigned long rej_aead_msg1;     /* forged ct_B / ciphertext: 1 Decaps  */
+    unsigned long rej_rate;          /* client over its token bucket        */
+} edhoc4_db_stats;
+void edhoc4_db_stats_get(edhoc4_db_index *idx, edhoc4_db_stats *out);
+/* per-RADIUS-client token bucket: per_sec message_1/s, burst; per_sec <= 0
+ * turns it off (default) */
+void edhoc4_db_set_rate(edhoc4_db_index *idx, double per_sec, double burst);
+
 /* After edhoc4_r_handle_msg3 succeeded and MSK/EMSK were exported: write
  * the rotated record to the other slot (one fdatasync), then the table entry
  * of SHA-256(Npk_B). Wipes *ctx; *rec keeps what edhoc4_db_erase_old
@@ -109,18 +134,29 @@ size_t edhoc4_db_index_count(edhoc4_db_index *idx, const char *id);
 
 /* ---- UE side ---- */
 typedef struct {
-    edhoc4_creds self;            /* own one-time sk_A/pk_A + ML-DSA */
-    uint8_t peer_pk[E4_XWING_PK]; /* pk_B                            */
-    int slot;                     /* slot this session runs on       */
-    int using_next;               /* 1: that slot is NEXT            */
-    int has_next;                 /* a NEXT slot exists              */
+    edhoc4_creds self;                /* own one-time sk_A/pk_A + ML-DSA */
+    uint8_t peer_pk[E4_XWING_PK];     /* pk_B                            */
+    int slot;                         /* slot this session runs on       */
+    int using_next;                   /* 1: that slot is NEXT            */
+    int has_next;                     /* a NEXT slot exists              */
+    uint8_t peer_vk[E4_MLDSA_PK];     /* VK_R, pinned (dn.vk)            */
+    uint8_t peer_id_cred[E4_ID_CRED]; /* ID_CRED_R, pinned (dn.id_cred)  */
 } edhoc4_ue_state;
 
+/* _load and _fallback also read the trust anchor next to the record,
+ * <dir of path>/dn.vk (VK_R) and dn.id_cred (ID_CRED_R); missing:
+ * E4_ERR_NOPIN (fail closed) */
 int edhoc4_ue_load(const char *path, edhoc4_ue_state *st);
 int edhoc4_ue_fallback(const char *path, edhoc4_ue_state *st);
 int edhoc4_ue_store_next(const char *path, const edhoc4_ue_state *st, const edhoc4_ctx *ctx);
 int edhoc4_ue_promote(const char *path, const edhoc4_ue_state *st);
 void edhoc4_ue_state_wipe(edhoc4_ue_state *st);
+/* edhoc4_init_initiator + edhoc4_pin_peer(ID_CRED_R, VK_R) */
+void edhoc4_ue_init_ctx(edhoc4_ctx *ctx, const edhoc4_ue_state *st);
+/* exclusive flock on <dir of path>/.lock: one handshake per UE record at a
+ * time, also across processes; returns the fd (>= 0) or E4_ERR_ARG */
+int edhoc4_ue_lock(const char *path);
+void edhoc4_ue_unlock(int fd);
 
 #ifdef __cplusplus
 }

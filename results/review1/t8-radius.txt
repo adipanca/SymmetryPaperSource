@@ -1,0 +1,4 @@
+T8 over RADIUS, 2026-12-19T13:29:48Z, 20 handshakes per case, rogue radiusd on UDP 21912
+(a) leaked sk_B + rogue ML-DSA, DN-AAA's ID_CRED_R:         0/20 ACCEPTED, 20 refused  20 message_2 refused: unknown or mismatching peer (MSK derived: no)
+    same attack, UE before the VK pin (efa597d):           20/20 ACCEPTED,  0 refused  
+(b) leaked sk_B + rogue ML-DSA, other ID_CRED_R:            0/20 ACCEPTED, 20 refused  20 message_2 refused: unknown or mismatching peer (MSK derived: no)

@@ -97,6 +97,7 @@ int main(int argc, char **argv) {
         size_t n1, n2, n3, n4;
         double t, ci = 0, cr = 0;
         edhoc4_init_initiator(&I, &ue, ue_peer);
+        edhoc4_pin_peer(&I, aaa.id_cred, aaa.sig_vk);
         edhoc4_init_responder(&R, &aaa, g_pk_a);
         edhoc4_set_lookup(&R, lookup, NULL);
         t = now_us();

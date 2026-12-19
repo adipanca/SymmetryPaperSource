@@ -1,0 +1,7 @@
+label,iters,initiator_mean_us,initiator_median_us,responder_mean_us,responder_median_us,total_mean_us,pool_miss,refill_mean_us_per_key,refill_median_us_per_key
+run1,1000,496.4,454.8,495.6,456.4,992.0,0,56.8,53.5
+run2,1000,494.0,451.8,487.3,446.6,981.4,0,56.8,53.5
+run3,1000,475.8,430.1,470.9,423.8,946.7,0,53.6,53.2
+run4,1000,464.4,424.4,463.0,420.6,927.4,0,53.6,53.1
+run5,1000,491.2,453.3,493.2,453.3,984.4,0,57.0,53.5
+run6,1000,491.8,445.4,493.6,450.8,985.4,0,57.1,53.7

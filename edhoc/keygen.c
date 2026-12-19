@@ -17,10 +17,12 @@
  *   UE side      <dir>/ue/<identity>/
  *       ue.rec        two-slot record (CUR/NEXT): sk_A/pk_A + UE ML-DSA key,
  *                     and pk_B
+ *       dn.vk         VK_R  (DN-AAA ML-DSA-44 verification key, pinned)
+ *       dn.id_cred    ID_CRED_R (pinned)
  *
  * The DN-AAA ML-DSA key is the same for every UE. The first identity is
  * also written flat as <dir>/{server.creds,server.pub,ue.creds,ue.pub,ue.vk,
- * ue.rec} for single-UE tools. Records of earlier formats are not
+ * ue.rec,dn.vk,dn.id_cred} for single-UE tools. Records of earlier formats are not
  * converted: re-provision. Re-run before every benchmark series to start
  * from a clean state.
  */
@@ -87,6 +89,8 @@ static int save_record(const char *dn_dir, const char *ue_dir, const edhoc4_cred
     if (save_raw(dn_dir, "ue.vk", ue->sig_vk, E4_MLDSA_PK)) return 1;
     if (save_raw(dn_dir, "id_cred", ue->id_cred, E4_ID_CRED)) return 1;
     if (save_rec(ue_dir, "ue.rec", ue, server->kem_pk)) return 1;
+    if (save_raw(ue_dir, "dn.vk", server->sig_vk, E4_MLDSA_PK)) return 1;
+    if (save_raw(ue_dir, "dn.id_cred", server->id_cred, E4_ID_CRED)) return 1;
     return 0;
 }
 
@@ -161,6 +165,8 @@ int main(int argc, char **argv) {
             if (save_raw(dir, "ue.pub", ue.kem_pk, E4_XWING_PK)) return 1;
             if (save_raw(dir, "ue.vk", ue.sig_vk, E4_MLDSA_PK)) return 1;
             if (save_rec(dir, "ue.rec", &ue, server.kem_pk)) return 1;
+            if (save_raw(dir, "dn.vk", server.sig_vk, E4_MLDSA_PK)) return 1;
+            if (save_raw(dir, "dn.id_cred", server.id_cred, E4_ID_CRED)) return 1;
         }
         printf("  %-16s DN-AAA %s/  UE %s/\n", ids[i], dn_dir, ue_dir);
         sodium_memzero(&server, sizeof(server));

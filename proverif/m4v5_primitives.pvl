@@ -93,6 +93,8 @@ event UE_finish(bitstring, bitstring, bitstring).
 event DN_finish(bitstring, bitstring, bitstring).
 
 table recs(bitstring, kemsk, exponent, xpk).
+(* verification-key registry (world, ID_CRED, VK), filled by provisioning *)
+table vkreg(bitstring, bitstring, mdpk).
 
 let QXW = (! in(c, p:xpk); out(c, q_xpk(p))) | (! in(c, ct:bitstring); out(c, q_xct(ct))).
 let QED = ! in(c, p:edpk); out(c, qed(p)).

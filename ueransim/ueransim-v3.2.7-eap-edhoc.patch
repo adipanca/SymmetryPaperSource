@@ -438,21 +438,22 @@ index b185fb2..773b5b2 100644
      bool isEstablished = IsEstablished(m_pduSessions[psi]->psState);
  
 diff --git a/src/ue/nas/sm/sm.hpp b/src/ue/nas/sm/sm.hpp
-index 6134807..b4b1fa6 100644
+index 6134807..acac77e 100644
 --- a/src/ue/nas/sm/sm.hpp
 +++ b/src/ue/nas/sm/sm.hpp
-@@ -15,6 +15,10 @@
+@@ -15,6 +15,11 @@
  #include <ue/types.hpp>
  #include <utils/nts.hpp>
  
 +#include <string>
++#include <deque>
 +#include <edhoc4.h>    // shared EAP-EDHOC method-4 core
 +#include <edhoc4_db.h> // UE key record: CUR/NEXT slots
 +
  namespace nr::ue
  {
  
-@@ -31,6 +35,23 @@ class NasSm
+@@ -31,6 +36,35 @@ class NasSm
      std::array<PduSession *, 16> m_pduSessions{};
      std::array<ProcedureTransaction, 255> m_procedureTransactions{};
  
@@ -464,6 +465,18 @@ index 6134807..b4b1fa6 100644
 +    std::string m_edhocRecPath{};     // EDHOC_UE_REC, two-slot record (CUR / NEXT)
 +    bool m_edhocPromotePending{false}; // message_4 verified: promote NEXT once the reply is sent
 +    bool m_edhocFallbackDone{false};   // this attempt runs on CUR after an EAP-Failure on NEXT
++    // one handshake per UE key record at a time: the PDU session that owns the
++    // EDHOC context, the flock on the record (also against other processes),
++    // and the EDHOC starts of other PDU sessions waiting for their turn
++    int m_edhocPsi{-1};
++    int m_edhocLockFd{-1};
++    struct EdhocPendingStart
++    {
++        int psi;
++        int pti;
++        int eapId;
++    };
++    std::deque<EdhocPendingStart> m_edhocQueue{};
 +    uint8_t m_edhocMsk[E4_MSK_LEN]{};
 +    uint8_t m_edhocEmsk[E4_EMSK_LEN]{};
 +    uint8_t m_edhocIn[E4_MAX_MSG]{};
@@ -476,7 +489,7 @@ index 6134807..b4b1fa6 100644
      friend class UeCmdHandler;
      friend class NasMm;
      friend class NasTask;
-@@ -88,6 +109,11 @@ class NasSm
+@@ -88,6 +122,12 @@ class NasSm
      bool checkPtiAndPsi(const nas::SmMessage &msg);
      void abortProcedureByPti(int pti);
      void abortProcedureByPtiOrPsi(int pti, int psi);
@@ -485,11 +498,12 @@ index 6134807..b4b1fa6 100644
 +    bool ensureEdhocProvisioned();
 +    void setupEdhocKeyPool();
 +    void edhocOnResult(const std::optional<nas::IEEapMessage> &eap);
++    void edhocSessionEnd();
  
    private: /* Service Access Point */
      void handleNasEvent(const NmUeNasToNas &msg);
 diff --git a/src/ue/nas/sm/transport.cpp b/src/ue/nas/sm/transport.cpp
-index 2602aa9..8a4d534 100644
+index 2602aa9..7cec41d 100644
 --- a/src/ue/nas/sm/transport.cpp
 +++ b/src/ue/nas/sm/transport.cpp
 @@ -7,7 +7,11 @@
@@ -631,7 +645,7 @@ index 2602aa9..8a4d534 100644
      case nas::EMessageType::PDU_SESSION_ESTABLISHMENT_ACCEPT:
          receiveEstablishmentAccept((const nas::PduSessionEstablishmentAccept &)msg);
          break;
-@@ -112,6 +229,374 @@ void NasSm::receiveSmMessage(const nas::SmMessage &msg)
+@@ -112,6 +229,425 @@ void NasSm::receiveSmMessage(const nas::SmMessage &msg)
      }
  }
  
@@ -668,6 +682,30 @@ index 2602aa9..8a4d534 100644
 +        // UE sees no EAP-Request/Identity to reset on.
 +        if (in.rawData.length() == 1 && in.rawData.data()[0] == 0x01)
 +        {
++            // another PDU session is in the middle of a handshake on the same
++            // record: queue this start, never interleave (both would rotate
++            // the same slot); it runs when that session ends
++            if (m_edhocPsi >= 0 && m_edhocPsi != msg.pduSessionId)
++            {
++                bool dup = false;
++                for (auto &q : m_edhocQueue)
++                    dup |= q.psi == msg.pduSessionId;
++                if (!dup)
++                    m_edhocQueue.push_back({msg.pduSessionId, msg.pti, msg.eapMessage.eap->id});
++                m_logger->info("EAP-EDHOC: PSI[%d] start queued, PSI[%d] is running a handshake",
++                               msg.pduSessionId, m_edhocPsi);
++                E4T("ue_start_queued", msg.pduSessionId, 0);
++                return;
++            }
++            // one handshake per record, also across UE processes
++            if (m_edhocLockFd < 0)
++            {
++                const char *rp = std::getenv("EDHOC_UE_REC");
++                m_edhocLockFd = edhoc4_ue_lock(rp ? rp : "/usr/local/etc/edhoc/ue.rec");
++                if (m_edhocLockFd < 0)
++                    m_logger->warn("EAP-EDHOC: cannot lock the UE key record, continuing unlocked");
++            }
++            m_edhocPsi = msg.pduSessionId;
 +            m_edhocRound = -1;
 +            m_edhocInLen = m_edhocInPos = 0;
 +            m_edhocOutLen = m_edhocOutPos = 0;
@@ -718,7 +756,7 @@ index 2602aa9..8a4d534 100644
 +            // a new session on the slot loaded with the EAP identity; message_1
 +            // generates (Nsk_A, Npk_A) and announces Npk_A in EAD_1
 +            m_edhocPromotePending = false;
-+            edhoc4_init_initiator(&m_edhocCtx, &m_edhocUe.self, m_edhocUe.peer_pk);
++            edhoc4_ue_init_ctx(&m_edhocCtx, &m_edhocUe); // pins (ID_CRED_R, VK_R)
 +            rc = edhoc4_i_make_msg1(&m_edhocCtx, buf, sizeof(buf), &outLen);
 +            if (rc == E4_OK)
 +            {
@@ -834,6 +872,7 @@ index 2602aa9..8a4d534 100644
 +            m_edhocOutLen = 0;
 +            m_edhocOutPos = 0;
 +            sendSmCause(nas::ESmCause::INSUFFICIENT_RESOURCES, msg.pti, msg.pduSessionId);
++            edhocSessionEnd();
 +            return;
 +        }
 +
@@ -889,7 +928,32 @@ index 2602aa9..8a4d534 100644
 +        m_edhocProvisioned = false;   // reload the slot for the next session
 +        m_edhocFallbackDone = false;
 +        edhoc4_pool_refill_async();   // pregen: next EAD_1 key pair, in the background
++        edhocSessionEnd();
 +    }
++}
++
++// The handshake of m_edhocPsi is over (promoted, EAP-Failure, protocol
++// error): release the record lock and run the next queued start, if any.
++void NasSm::edhocSessionEnd()
++{
++    m_edhocPsi = -1;
++    if (m_edhocLockFd >= 0)
++    {
++        edhoc4_ue_unlock(m_edhocLockFd);
++        m_edhocLockFd = -1;
++    }
++    if (m_edhocQueue.empty())
++        return;
++    EdhocPendingStart next = m_edhocQueue.front();
++    m_edhocQueue.pop_front();
++    m_logger->info("EAP-EDHOC: running the queued start of PSI[%d]", next.psi);
++    nas::PduSessionAuthenticationCommand cmd;
++    cmd.pduSessionId = next.psi;
++    cmd.pti = next.pti;
++    uint8_t start[1] = {0x01};
++    cmd.eapMessage.eap = std::make_unique<eap::EapEdhoc>(eap::ECode::REQUEST, next.eapId,
++                                                         OctetString::FromArray(start, sizeof(start)));
++    receivePduSessionAuthenticationCommand(cmd);
 +}
 +
 +// Next one-time key pair (Nsk_A, Npk_A in EAD_1): pregen (default) keeps one
@@ -978,6 +1042,7 @@ index 2602aa9..8a4d534 100644
 +    }
 +    m_edhocRound = -1;
 +    edhoc4_ctx_wipe(&m_edhocCtx);
++    edhocSessionEnd();
 +}
 +
 +void NasSm::receivePduSessionAuthenticationResult(const nas::PduSessionAuthenticationResult &msg)

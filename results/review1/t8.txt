@@ -1,0 +1,20 @@
+T8 key substitution: the attacker holds the DN-AAA's current one-time sk_B (and the public pk_A, VK_I, ID_CRED_I), not its ML-DSA key, and signs sigma_R with its own ML-DSA-44 key.
+
+1. In process (edhoc/selftest.c, make -C edhoc test):
+   T8 (a) rogue ML-DSA key, DN-AAA's ID_CRED_R: refused (unknown or mismatching peer)
+   T8 control, UE pinned to the rogue VK: accepted (attack works without the pin) (ok)
+   T8 (b) rogue ML-DSA key, other ID_CRED_R   : refused (unknown or mismatching peer)
+   T8 (c) UE without pin: no pinned peer verification key
+   T8 (c) DN-AAA without lookup or pin: no pinned peer verification key
+ RESULT: PASS — 2 UEs x 5 runs + 4 variants, identical MSK/EMSK and next keys, per-UE keys rotated every run, T8 key substitution refused
+
+2. Over RADIUS (bench/tamper_t8.sh 20; rogue radiusd on its own port, honest UE record copied per case):
+   T8 over RADIUS, 2026-12-19T13:29:48Z, 20 handshakes per case, rogue radiusd on UDP 21912
+   (a) leaked sk_B + rogue ML-DSA, DN-AAA's ID_CRED_R:         0/20 ACCEPTED, 20 refused  20 message_2 refused: unknown or mismatching peer (MSK derived: no)
+       same attack, UE before the VK pin (public repository efa597d, before the pin):           20/20 ACCEPTED,  0 refused  
+   (b) leaked sk_B + rogue ML-DSA, other ID_CRED_R:            0/20 ACCEPTED, 20 refused  20 message_2 refused: unknown or mismatching peer (MSK derived: no)
+
+   efa597d: ACCEPTED 20/20 (UE takes VK_R from PLAINTEXT_2: the bug fixed by the pin).
+   current code: refused 20/20 in both cases, EAP-Failure at the UE, no MSK derived.
+
+make -C edhoc test: ALL PASS

@@ -131,6 +131,8 @@ typedef struct rlm_eap_edhoc_t {
 	char const	*anon_realm;	//!< realm of the anonymous outer identity (method 4)
 	char const	*next_keygen;	//!< next X-Wing key pair: pregen (default, pool) or inline
 	uint32_t	pool_size;	//!< pregen: keys kept ready (default 64)
+	uint32_t	msg1_rate;	//!< message_1 per second per RADIUS client (0 = off)
+	uint32_t	msg1_burst;	//!< token bucket depth
 	char		db_buf[1024];
 	char const	*creds03_path;	//!< server03.creds (responder creds, methods 0-3)
 	char const	*peer_pub03_path; //!< ue03.pub (UE static keys, methods 0-3)
@@ -163,6 +165,8 @@ static CONF_PARSER module_config[] = {
 	{ "anon_realm", FR_CONF_OFFSET(PW_TYPE_STRING, rlm_eap_edhoc_t, anon_realm), "edhoc.internet" },
 	{ "xwing_next_keygen", FR_CONF_OFFSET(PW_TYPE_STRING, rlm_eap_edhoc_t, next_keygen), "pregen" },
 	{ "xwing_pool_size", FR_CONF_OFFSET(PW_TYPE_INTEGER, rlm_eap_edhoc_t, pool_size), "64" },
+	{ "edhoc_msg1_rate", FR_CONF_OFFSET(PW_TYPE_INTEGER, rlm_eap_edhoc_t, msg1_rate), "50" },
+	{ "edhoc_msg1_burst", FR_CONF_OFFSET(PW_TYPE_INTEGER, rlm_eap_edhoc_t, msg1_burst), "100" },
 	{ "peer_pub03", FR_CONF_OFFSET(PW_TYPE_STRING | PW_TYPE_FILE_INPUT, rlm_eap_edhoc_t, peer_pub03_path), NULL },
 	CONF_PARSER_TERMINATOR
 };
@@ -207,6 +211,11 @@ static int mod_instantiate(CONF_SECTION *cs, void **instance)
 		INFO("rlm_eap_edhoc: method-4 per-UE records in %s: %zu record(s), %zu KeyID(s), "
 		     "index rebuilt in %.1f ms", inst->db_path, n_rec, n_key,
 		     (t1.tv_sec - t0.tv_sec) * 1e3 + (t1.tv_nsec - t0.tv_nsec) / 1e6);
+		/* message_1 DoS defences (before any KEM operation): replay cache
+		 * per KeyID (always on) and a token bucket per RADIUS client */
+		edhoc4_db_set_rate(inst->db_index, inst->msg1_rate, inst->msg1_burst);
+		INFO("rlm_eap_edhoc: message_1 replay cache on, rate limit %u/s burst %u per RADIUS client%s",
+		     inst->msg1_rate, inst->msg1_burst, inst->msg1_rate ? "" : " (off)");
 	}
 
 	/* Next one-time key pair (Nsk_B, Npk_B in EAD_2): taken from a pool kept
@@ -572,12 +581,21 @@ static int CC_HINT(nonnull) mod_process(void *instance, eap_handler_t *handler)
 				unsigned long d0 = edhoc4_decaps_count();
 
 				/* Algorithm 4: record by KeyID_B, Message1 -> Message2 */
-				rc = edhoc4_db_handle_msg1(inst4->db_index, &sess->ctx, &sess->rec,
-							   msg, msg_len, out, sizeof(out), &out_len);
+				char client[64] = "";
+				fr_ipaddr_t const *src = &request->packet->src_ipaddr;
+
+				inet_ntop(src->af, &src->ipaddr, client, sizeof(client));
+				rc = edhoc4_db_handle_msg1_from(inst4->db_index, client, &sess->ctx, &sess->rec,
+								msg, msg_len, out, sizeof(out), &out_len);
 				e4t_msg1(t0, d0, rc);
 			}
 			if (rc != E4_OK) {
-				REDEBUG("rlm_eap_edhoc: message_1 processing failed: %s", edhoc4_strerror(rc));
+				edhoc4_db_stats ds;
+
+				edhoc4_db_stats_get(inst4->db_index, &ds);
+				REDEBUG("rlm_eap_edhoc: message_1 processing failed: %s (rejected so far: "
+					"unknown KeyID %lu, replay %lu, AEAD %lu, rate %lu)", edhoc4_strerror(rc),
+					ds.rej_unknown_keyid, ds.rej_replay, ds.rej_aead_msg1, ds.rej_rate);
 				eap_ds->request->code = PW_EAP_FAILURE;
 				return 0;
 			}
@@ -682,9 +700,17 @@ static int CC_HINT(nonnull) mod_process(void *instance, eap_handler_t *handler)
 static int mod_detach(void *instance)
 {
 	edhoc4_pool_stats_t st;
+	rlm_eap_edhoc_t *inst = instance;
 
-	(void)instance;
+	if (inst && inst->db_index) {
+		edhoc4_db_stats ds;
+
+		edhoc4_db_stats_get(inst->db_index, &ds);
+		INFO("rlm_eap_edhoc: message_1 rejected: unknown KeyID %lu, replay %lu, AEAD %lu, rate %lu",
+		     ds.rej_unknown_keyid, ds.rej_replay, ds.rej_aead_msg1, ds.rej_rate);
+	}
 	edhoc4_pool_stats(&st);
+
 	INFO("rlm_eap_edhoc: next-key pool (%s, size %d): taken %lu, pool_miss %lu, inline %lu,"
 	     " refilled %lu, refill CPU %.1f us/key", edhoc4_next_keygen_name(st.mode), st.size,
 	     st.taken, st.miss, st.inline_gen, st.refilled,

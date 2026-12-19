@@ -59,6 +59,7 @@ static int handshake(const edhoc4_creds *ue, const edhoc4_creds *aaa, uint8_t fa
     int rc = -1;
     if (!I || !R) goto out;
     edhoc4_init_initiator(I, ue, aaa->kem_pk);
+    edhoc4_pin_peer(I, aaa->id_cred, aaa->sig_vk);
     edhoc4_init_responder(R, aaa, ue->kem_pk);
     edhoc4_set_lookup(R, lookup, (void *)ue);
     if (edhoc4_i_make_msg1(I, m1, sizeof(m1), &n1)) goto out;
@@ -159,6 +160,7 @@ int main(int argc, char **argv) {
         edhoc4_pool_config(E4_NEXT_KEYGEN_PREGEN, 2); /* no refill thread wake-ups below */
         edhoc4_pool_fill(2);
         edhoc4_init_initiator(I, &g_ue, g_aaa.kem_pk);
+        edhoc4_pin_peer(I, g_aaa.id_cred, g_aaa.sig_vk);
         edhoc4_init_responder(R, &g_aaa, g_ue.kem_pk);
         edhoc4_set_lookup(R, lookup, &g_ue);
         int ok = edhoc4_i_make_msg1(I, m1, sizeof(m1), &n1) == E4_OK &&

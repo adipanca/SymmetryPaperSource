@@ -40,6 +40,7 @@ static int lookup(const uint8_t id[E4_ID_CRED], uint8_t pk_a[E4_XWING_PK], uint8
 
 #define NUE 2
 static ue_record db[NUE];
+static const uint8_t dn_id[E4_ID_CRED] = {0x00, 0x00, 0x02}; /* ID_CRED_R */
 
 /* DN-AAA: select the per-UE record from the EAP identity of the session */
 static ue_record *select_record(const char *eap_identity) {
@@ -58,6 +59,7 @@ static int run_session(int n, edhoc4_creds *ue, uint8_t ue_peer_pk[E4_XWING_PK],
     snprintf(ident, sizeof(ident), "ue%02x@dn.example", ue->id_cred[2]);
     ue_record *rec = select_record(ident); /* from EAP-Response/Identity */
     edhoc4_init_initiator(&I, ue, ue_peer_pk);
+    edhoc4_pin_peer(&I, dn_id, db[0].server.sig_vk); /* provisioned trust anchor */
     if ((rc = edhoc4_i_make_msg1(&I, m1, sizeof(m1), &n1)) != E4_OK) return rc;
     if (!rec) return E4_ERR_PEER;
     edhoc4_creds *aaa = &rec->server;
@@ -90,6 +92,85 @@ static int run_session(int n, edhoc4_creds *ue, uint8_t ue_peer_pk[E4_XWING_PK],
     sodium_memzero(old_ue_sk, sizeof(old_ue_sk));
     printf("  UE %02x run %d: rotation committed, old sk erased: %s\n", ue->id_cred[2], n, rotated ? "ok" : "BAD");
     return rotated ? E4_OK : E4_ERR_STATE;
+}
+
+/* T8 (key substitution): the attacker holds the DN-AAA's current one-time
+ * sk_B of UE 01 but not its ML-DSA key, and signs sigma_R with its own
+ * ML-DSA key. (a) under the DN-AAA's ID_CRED_R, (b) under another ID_CRED_R:
+ * the UE must refuse (E4_ERR_PEER), no MSK. Control: a UE that had pinned
+ * the attacker's VK would accept, so the refusal comes from the pin.
+ * (c) UE without a pin, and DN-AAA without lookup and pin: E4_ERR_NOPIN. */
+static edhoc4_creds t8_ue0; /* UE 01 after the five runs */
+
+static int t8_run(const edhoc4_creds *ue, const uint8_t ue_peer_pk[E4_XWING_PK], const edhoc4_creds *rogue,
+                  const uint8_t *pin_vk, int *msk_set) {
+    edhoc4_ctx I, R;
+    uint8_t m1[E4_MAX_MSG], m2[E4_MAX_MSG], m3[E4_MAX_MSG];
+    size_t n1, n2, n3;
+    edhoc4_init_initiator(&I, ue, ue_peer_pk);
+    edhoc4_pin_peer(&I, pin_vk == rogue->sig_vk ? rogue->id_cred : dn_id, pin_vk);
+    int rc = edhoc4_i_make_msg1(&I, m1, sizeof(m1), &n1);
+    if (rc != E4_OK) return rc;
+    edhoc4_init_responder(&R, rogue, db[0].pk_a); /* pk_A and VK_I are public */
+    edhoc4_set_lookup(&R, lookup, &db[0]);
+    if ((rc = edhoc4_r_handle_msg1(&R, m1, n1, m2, sizeof(m2), &n2)) != E4_OK) return rc;
+    rc = edhoc4_i_handle_msg2(&I, m2, n2, m3, sizeof(m3), &n3);
+    *msk_set = I.done;
+    edhoc4_ctx_wipe(&I);
+    edhoc4_ctx_wipe(&R);
+    return rc;
+}
+
+static int t8(void) {
+    edhoc4_creds ue = {0}, rogue;
+    uint8_t ue_peer_pk[E4_XWING_PK];
+    int bad = 0, msk = 0;
+    /* UE 01 as it is now: its current sk_A, pk_B = the DN-AAA's current one */
+    ue = t8_ue0;
+    memcpy(ue_peer_pk, db[0].server.kem_pk, E4_XWING_PK);
+
+    static const struct {
+        const char *name;
+        uint8_t id[E4_ID_CRED];
+    } cs[] = {
+        {"(a) rogue ML-DSA key, DN-AAA's ID_CRED_R", {0x00, 0x00, 0x02}},
+        {"(b) rogue ML-DSA key, other ID_CRED_R   ", {0x00, 0x00, 0x66}},
+    };
+    for (size_t k = 0; k < 2; k++) {
+        if (edhoc4_gen_creds(&rogue, cs[k].id) != E4_OK) return -1;
+        memcpy(rogue.kem_sk, db[0].server.kem_sk, E4_XWING_SK); /* leaked sk_B */
+        memcpy(rogue.kem_pk, db[0].server.kem_pk, E4_XWING_PK);
+        int rc = t8_run(&ue, ue_peer_pk, &rogue, db[0].server.sig_vk, &msk);
+        int ok = rc == E4_ERR_PEER && !msk;
+        printf("  T8 %s: %s (%s)\n", cs[k].name, ok ? "refused" : "ACCEPTED (BAD)", edhoc4_strerror(rc));
+        bad |= !ok;
+        if (k == 0) { /* control: same attack against a UE pinned to the rogue VK */
+            rc = t8_run(&ue, ue_peer_pk, &rogue, rogue.sig_vk, &msk);
+            printf("  T8 control, UE pinned to the rogue VK: %s (%s)\n",
+                   rc == E4_OK ? "accepted (attack works without the pin)" : "refused", edhoc4_strerror(rc));
+            bad |= rc != E4_OK;
+        }
+        sodium_memzero(&rogue, sizeof(rogue));
+    }
+
+    /* (c) no pin */
+    edhoc4_ctx I, R;
+    uint8_t m1[E4_MAX_MSG], m2[E4_MAX_MSG];
+    size_t n1, n2;
+    edhoc4_init_initiator(&I, &ue, ue_peer_pk);
+    int rc = edhoc4_i_make_msg1(&I, m1, sizeof(m1), &n1);
+    printf("  T8 (c) UE without pin: %s\n", edhoc4_strerror(rc));
+    bad |= rc != E4_ERR_NOPIN;
+    edhoc4_pin_peer(&I, dn_id, db[0].server.sig_vk);
+    if (edhoc4_i_make_msg1(&I, m1, sizeof(m1), &n1) != E4_OK) return -1;
+    edhoc4_init_responder(&R, &db[0].server, db[0].pk_a);
+    rc = edhoc4_r_handle_msg1(&R, m1, n1, m2, sizeof(m2), &n2);
+    printf("  T8 (c) DN-AAA without lookup or pin: %s\n", edhoc4_strerror(rc));
+    bad |= rc != E4_ERR_NOPIN;
+    edhoc4_ctx_wipe(&I);
+    edhoc4_ctx_wipe(&R);
+    sodium_memzero(&ue, sizeof(ue));
+    return bad ? -1 : 0;
 }
 
 int main(void) {
@@ -136,6 +217,7 @@ int main(void) {
     uint8_t m1[E4_MAX_MSG], m2[E4_MAX_MSG], m3[E4_MAX_MSG];
     size_t n1, n2, n3;
     edhoc4_init_initiator(&I, &ue0_before, ue0_before.kem_pk /* placeholder */);
+    edhoc4_pin_peer(&I, dn_id, db[0].server.sig_vk);
     memcpy(I.peer_kem_pk, db[0].server.kem_pk, E4_XWING_PK); /* even with the current pk_B */
     int rc = edhoc4_i_make_msg1(&I, m1, sizeof(m1), &n1);
     ue_record *rec = (rc == E4_OK) ? select_record("ue01@dn.example") : NULL;
@@ -161,6 +243,13 @@ int main(void) {
     }
     printf("  message_1: %zu B\n", edhoc4_msg1_len());
 
-    printf("\nRESULT: PASS — 2 UEs x 5 runs, identical MSK/EMSK and next keys, per-UE keys rotated every run\n");
+    t8_ue0 = ue[0];
+    if (t8() != 0) {
+        printf("\nRESULT: FAIL T8\n");
+        return 1;
+    }
+
+    printf("\nRESULT: PASS — 2 UEs x 5 runs, identical MSK/EMSK and next keys, per-UE keys rotated every run, T8 key "
+           "substitution refused\n");
     return 0;
 }

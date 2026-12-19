@@ -1,0 +1,14 @@
+Effect of the VK pin and the message_1 defences on the handshake time
+
+1. In process (bench/m4_inproc_bench, pregen, 6 runs x 1000 handshakes per build, alternating, order reversed in runs 4-6)
+   before = public repository efa597d (no pin), after = current code
+   before: initiator median  438.8 us (runs 415.2-449.7), responder median  438.3 us (runs 416.7-449.0), total mean  958.9 us
+   after : initiator median  443.3 us (runs 424.4-454.8), responder median  441.9 us (runs 420.6-456.4), total mean  969.5 us
+   Difference +1.0 % (initiator), +0.8 % (responder), inside the run-to-run spread of the same build (about 8 %);
+   the pin adds two comparisons of 3 + 1312 bytes per handshake.
+
+2. RADIUS end to end (loopback, FreeRADIUS 3.2.6, radiusd restarted per block; 4 rounds x 50 measured, alternating; replay cache and rate limit on)
+   Proposal (pregen, with pin)              n=200 mean 6.388 ms, median 6.260 ms, 12293 B, 15 RT
+   EAP-TLS Hybrid PQC (default, CA chain)   n=200 mean 8.494 ms, median 8.167 ms, 25117 B, 28 RT
+   median(EAP-TLS Hybrid PQC) - median(proposal) = 1.907 ms, bootstrap 95 % CI [1.736, 2.138] ms (10,000 resamples)
+   Message sizes unchanged: 2424 / 6097 / 3756 / 16 B, 15 RADIUS round trips, 200/200 PASS.
