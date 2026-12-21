@@ -85,7 +85,7 @@ The attack trace of keysub_nopin is the implementation bug fixed in section 1 (o
 
 | | KCI of the UE (sk_A known: DN auth. to UE, Q2/Q4) | KCI of the DN (sk_B known: UE auth. to DN, Q3) | sk_B exposure (DN auth. to UE, Q2/Q4) | sk_A exposure (UE auth. to DN, Q3) |
 |---|---|---|---|---|
-| with signatures (`expose_skA/_skB`) | true / true | true | true / true | true |
+| with signatures (`expose_skA/_skB`, quantum oracle `QXW`, `QED`) | true / true | true | true / true | true |
 | without signatures (`nosig_skA/_skB`, MAC_2/MAC_3 kept) | true / true | true | **false / false** | **false** |
 
 The KEMs alone give KCI resistance (implicit authentication: only the holder of sk_B obtains ss_B); the signatures are

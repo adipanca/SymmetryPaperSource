@@ -30,7 +30,7 @@ ProVerif 2.05, symbolic (Dolev-Yao) model. Every query runs in its own ProVerif 
 - **ML-KEM-768, ML-DSA-44, AES-GCM, HKDF, SHA-256** are ideal symbolic primitives (constructors/destructors), also
   against the quantum adversary; X-Wing is a compact abstraction `xwpk(k, x)`, `xw_ct`, `xw_ss`, `xw_decaps`
   with both halves required to decapsulate (no DH equational theory).
-- **Quantum adversary** (`*_quantum.pv`, kci): oracle `QXW` returns the X25519 half of any X-Wing key or ciphertext
+- **Quantum adversary** (`*_quantum.pv`, kci, expose_skA/_skB): oracle `QXW` returns the X25519 half of any X-Wing key or ciphertext
   (and Ed25519 signing keys in the baselines); no oracle for ML-KEM-768 or ML-DSA-44.
 - **Not modelled**: timing and other side channels, implementation bugs below the protocol level (the VK pin
   was such a gap: the model always pinned, the code did not; T8 now tests it), denial of service (replay cache,
@@ -45,38 +45,38 @@ ProVerif 2.05, symbolic (Dolev-Yao) model. Every query runs in its own ProVerif 
 |---|---|---|---|
 | `eaptls_classic_classical.pv` | 11 | 4 | 172 |
 | `eaptls_classic_kci.pv` | 3 | 2 | 126 |
-| `eaptls_classic_quantum.pv` | 11 | 13 | 369 |
-| `eaptls_hybrid_classical.pv` | 11 | 11 | 430 |
-| `eaptls_hybrid_kci.pv` | 3 | 5 | 257 |
-| `eaptls_hybrid_quantum.pv` | 11 | 15 | 443 |
+| `eaptls_classic_quantum.pv` | 11 | 13 | 368 |
+| `eaptls_hybrid_classical.pv` | 11 | 11 | 429 |
+| `eaptls_hybrid_kci.pv` | 3 | 4 | 257 |
+| `eaptls_hybrid_quantum.pv` | 11 | 14 | 445 |
 | `edhoc_m0_classical.pv` | 10 | 3 | 75 |
 | `edhoc_m0_kci.pv` | 2 | 1 | 60 |
-| `edhoc_m0_quantum.pv` | 10 | 61 | 101 |
-| `edhoc_m1_classical.pv` | 10 | 4 | 110 |
+| `edhoc_m0_quantum.pv` | 10 | 50 | 101 |
+| `edhoc_m1_classical.pv` | 10 | 5 | 110 |
 | `edhoc_m1_kci.pv` | 2 | 2 | 129 |
-| `edhoc_m1_quantum.pv` | 10 | 249 | 662 |
-| `edhoc_m2_classical.pv` | 10 | 9 | 174 |
+| `edhoc_m1_quantum.pv` | 10 | 229 | 659 |
+| `edhoc_m2_classical.pv` | 10 | 7 | 174 |
 | `edhoc_m2_kci.pv` | 2 | 2 | 96 |
-| `edhoc_m2_quantum.pv` | 10 | 98 | 248 |
+| `edhoc_m2_quantum.pv` | 10 | 101 | 249 |
 | `edhoc_m3_classical.pv` | 10 | 16 | 263 |
 | `edhoc_m3_kci.pv` | 2 | 5 | 241 |
-| `edhoc_m3_quantum.pv` | 10 | 1903 | 2814 |
+| `edhoc_m3_quantum.pv` | 10 | 1881 | 2834 |
 | `edhoc_m4v5_classical.pv` | 14 | 14 | 1113 |
-| `edhoc_m4v5_expose_skA.pv` | 3 | 7 | 635 |
-| `edhoc_m4v5_expose_skB.pv` | 3 | 4 | 271 |
-| `edhoc_m4v5_fs_noerase.pv` | 11 | 5 | 86 |
-| `edhoc_m4v5_kci.pv` | 3 | 10 | 721 |
-| `edhoc_m4v5_keysub_nopin.pv` | 3 | 4 | 422 |
+| `edhoc_m4v5_expose_skA.pv` | 3 | 7 | 639 |
+| `edhoc_m4v5_expose_skB.pv` | 3 | 3 | 272 |
+| `edhoc_m4v5_fs_noerase.pv` | 11 | 6 | 86 |
+| `edhoc_m4v5_kci.pv` | 3 | 11 | 721 |
+| `edhoc_m4v5_keysub_nopin.pv` | 3 | 5 | 422 |
 | `edhoc_m4v5_keysub.pv` | 3 | 2 | 271 |
 | `edhoc_m4v5_nextkey.pv` | 2 | 0 | 19 |
 | `edhoc_m4v5_noid_classical.pv` | 1 | 1 | 200 |
-| `edhoc_m4v5_nosig_skA.pv` | 3 | 1 | 147 |
+| `edhoc_m4v5_nosig_skA.pv` | 3 | 2 | 146 |
 | `edhoc_m4v5_nosig_skB.pv` | 3 | 1 | 84 |
-| `edhoc_m4v5_pcs.pv` | 6 | 2 | 200 |
-| `edhoc_m4v5_pcs_transition.pv` | 13 | 504 | 10118 |
-| `edhoc_m4v5_pcs_transition_sigleak.pv` | 7 | 23 | 616 |
-| `edhoc_m4v5_quantum.pv` | 14 | 14 | 1111 |
-| `edhoc_m4v5_recovery.pv` | 9 | 13 | 322 |
+| `edhoc_m4v5_pcs.pv` | 6 | 3 | 200 |
+| `edhoc_m4v5_pcs_transition.pv` | 13 | 497 | 10119 |
+| `edhoc_m4v5_pcs_transition_sigleak.pv` | 7 | 32 | 616 |
+| `edhoc_m4v5_quantum.pv` | 14 | 15 | 1110 |
+| `edhoc_m4v5_recovery.pv` | 9 | 12 | 322 |
 | `edhoc_m4v5_t7_classical.pv` | 1 | 1 | 192 |
 
-All 237 queries: 50 min of ProVerif time.
+All 237 queries: 49 min of ProVerif time.

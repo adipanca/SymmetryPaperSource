@@ -6,7 +6,7 @@
  *           KeyID_B = H(pk_B) in clear and in Plaintext1, TH_1 = H(KeyID_B, ct_B); DN-AAA finds the
  *           record by KeyID_B (table recs), checks ID_CRED_I and KeyID_B in Plaintext1 = header
  * Setting : source of authentication, full protocol: one-time X-Wing secret of one party known,
- *           signing keys secret, VKs from the registry; sk_B of every session known (W2)
+ *           signing keys secret, VKs from the registry; quantum oracle (X25519, Ed25519); sk_B of every session known (W2)
  * Model   : symbolic (Dolev-Yao), ProVerif 2.05. X-Wing uses a compact
  *           abstraction (no DH equational theory), see m4v5_primitives.pvl.
  * Part of : ProVerif models for
@@ -254,4 +254,5 @@ process
           out(c, (B_pq, B_x));   (* sk_B of this session *)
           (   UE(W2, A_pq, A_x, pkB, skSigI2, pkSigI2, pkSigR2)
             | DN(W2, skSigR2, pkSigR2, pkSigI2) ) )
+    | QXW | QED   (* quantum oracle: R10 must hold against a quantum adversary too *)
   )

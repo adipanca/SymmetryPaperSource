@@ -45,7 +45,7 @@ half but never the ML-KEM-768 half.
 | `edhoc_m4v5_t7_classical.pv` | T7: ID_CRED_I public, a deviating UE writes any KeyID_B into Plaintext1 | true (the DN-AAA checks it) |
 | `edhoc_m4v5_keysub.pv` | key substitution: the DN-AAA's current sk_B known, ML-DSA keys secret, VK_R from the registry | Q2-Q4 true |
 | `edhoc_m4v5_keysub_nopin.pv` | as keysub, the UE takes VK_R from Plaintext2 (implementation before the pin) | Q2, Q4 **false** (attack), Q3 true |
-| `edhoc_m4v5_expose_skA.pv` / `_skB.pv` | full protocol, sk_A (resp. sk_B) of every session known | Q2-Q4 true |
+| `edhoc_m4v5_expose_skA.pv` / `_skB.pv` | full protocol, sk_A (resp. sk_B) of every session known; quantum oracle (`QXW`, `QED`) | Q2-Q4 true |
 | `edhoc_m4v5_nosig_skA.pv` | signatures removed (MAC_2/MAC_3 kept), sk_A known | Q2, Q4 true (KCI of the UE); Q3 **false** |
 | `edhoc_m4v5_nosig_skB.pv` | signatures removed, sk_B known | Q3 true (KCI of the DN); Q2, Q4 **false** |
 | `edhoc_m4v5_pcs_transition.pv` | current one-time keys of both parties leaked, attacker active in the transition run W1; run W2 on the keys rotated in W1 | W1: Q2, Q3 true, Q4 **false** (Message4 only under K_4, which the attacker computes), MSK/EMSK false, Nsk_A/Nsk_B secret; W2: all true (healed) |

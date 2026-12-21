@@ -558,7 +558,7 @@ files.append(
 # every session is given to the attacker at its start: W1 the UE's sk_A, W2
 # the DN-AAA's sk_B. Signing keys stay secret. ID_CRED_I and ID_CRED_R are
 # public, so that impersonation is not prevented by an unknown identity.
-def expose_main(worlds):
+def expose_main(worlds, quantum=False):
     s = "process\n"
     for w in worlds:
         n = w[-1]
@@ -586,7 +586,9 @@ def expose_main(worlds):
             f"          (   UE({w}, A_pq, A_x, pkB, skSigI{n}, pkSigI{n}, pkSigR{n})\n"
             f"            | DN({w}, skSigR{n}, pkSigR{n}, pkSigI{n}) ) )\n"
         )
-    return s + "    | ".join(parts) + "  )\n"
+    oracle = ("    | QXW | QED   (* quantum oracle: R10 must hold against a quantum adversary too *)\n"
+              if quantum else "")
+    return s + "    | ".join(parts) + oracle + "  )\n"
 
 
 # One world per file: the record table is shared by all processes of a
@@ -606,7 +608,7 @@ for name, mode, setting, expect_a, expect_b in [
         "expose",
         "reg",
         "source of authentication, full protocol: one-time X-Wing secret of one party known,\n"
-        " *           signing keys secret, VKs from the registry",
+        " *           signing keys secret, VKs from the registry; quantum oracle (X25519, Ed25519)",
         "Q2-Q4 true",
         "Q2-Q4 true",
     ),
@@ -626,7 +628,7 @@ for name, mode, setting, expect_a, expect_b in [
             expect_a,
             EXPOSE_A_Q,
             procs(UE_T, DN_T, ue_mode=mode, dn_mode=mode),
-            expose_main(["W1"]),
+            expose_main(["W1"], quantum=(name == "expose")),
         )
     )
     files.append(
@@ -636,7 +638,7 @@ for name, mode, setting, expect_a, expect_b in [
             expect_b,
             EXPOSE_B_Q,
             procs(UE_T, DN_T, ue_mode=mode, dn_mode=mode),
-            expose_main(["W2"]),
+            expose_main(["W2"], quantum=(name == "expose")),
         )
     )
 KEYSUB_Q = "(* W2: the DN-AAA's current sk_B known (not its ML-DSA key) *)\n" + auth("W2")
